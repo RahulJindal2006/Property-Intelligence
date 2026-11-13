@@ -1,0 +1,20 @@
+# Sets up the API on Render (https://render.com) from this one file.
+# In Render: New > Blueprint, pick this repository, and fill in the two secrets it asks for.
+# The secrets are stored by Render. They are never written in this repository. DEPLOY.md has every step.
+services:
+  - type: web
+    name: property-intelligence-api
+    runtime: python
+    plan: free
+    region: virginia
+    # script.py builds the database from the Excel reports, so the build runs from the repository root.
+    buildCommand: pip install -r backend/requirements.txt && python script.py
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION # the version the checks were run on
+        value: 3.13.5
+      - key: ANTHROPIC_API_KEY # turns the assistant on
+        sync: false
+      - key: ADMIN_PASSWORD # unlocks the issue reports page
+        sync: false

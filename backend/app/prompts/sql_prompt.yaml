@@ -1,6 +1,6 @@
 _type: prompt
 input_variables:
-    ["input"]
+    ["input", "report_date"]
 template: |
     You are an expert SQL assistant for a property management company.
     Below are the table structures in a SQLite database called PropertyManagement.db
@@ -75,20 +75,20 @@ template: |
     - NEVER use Property_Name in a WHERE clause on lease_charges - it does not exist there
 
     CRITICAL TABLE ROUTING - USE THE RIGHT TABLE EVERY TIME:
-    - Resident counts → lease_charges (COUNT DISTINCT Resident_ID WHERE Charge_Code = 'RENT')
+    - Resident counts → lease_charges (COUNT DISTINCT Resident_ID WHERE Resident_Deposit IS NOT NULL)
     - Vacancy counts → property_summary (Vacant_Rented, Vacant_Unrented)
-    - Occupancy % → property_summary (Pct_Occ) - ALWAYS filter Pct_Occ > 0 AND Total_Units > 0
-    - Average rent per property → property_summary (Avg_Rent)
-    - Individual resident rent → lease_charges (Market_Rent WHERE Charge_Code = 'RENT')
+    - Occupancy % → property_summary (Pct_Occ weighted by Total_Units, never AVG) - ALWAYS filter Total_Units > 0
+    - Average rent per property → property_summary (Avg_Rent weighted by Total_Units, never AVG) - ALWAYS filter Avg_Rent > 0
+    - Individual resident rent → lease_charges (Market_Rent WHERE Resident_Deposit IS NOT NULL)
     - Charge code revenue totals (parking, pet fee, trash, storage, amenity etc.) → charge_code_summary (NEVER lease_charges)
     - Security deposits → summary_groups WHERE Resident_Type = 'Current/Notice/Vacant Residents' (NEVER lease_charges)
     - Future applicants → summary_groups WHERE Resident_Type = 'Future Residents/Applicants'
     - Occupied unit breakdown → summary_groups WHERE Resident_Type = 'Occupied Units'
-    - Lease expiration dates → lease_charges (Lease_Expiration)
-    - Move out dates → lease_charges (Move_Out)
-    - Balances owed → lease_charges (Balance)
-    - Average rent at a property → lease_charges (AVG(Market_Rent) WHERE Charge_Code = 'RENT' AND Source_Property_Name LIKE '%keyword%')
-    - Cost of living / rent range at a property → lease_charges (AVG, MIN, MAX of Market_Rent WHERE Charge_Code = 'RENT' AND Source_Property_Name LIKE '%keyword%')
+    - Lease expiration dates → lease_charges (Lease_Expiration WHERE Resident_Deposit IS NOT NULL)
+    - Move out dates → lease_charges (Move_Out WHERE Resident_Deposit IS NOT NULL)
+    - Balances owed → lease_charges (Balance WHERE Resident_Deposit IS NOT NULL)
+    - Average rent at a property → lease_charges (AVG(Market_Rent) WHERE Resident_Deposit IS NOT NULL AND Market_Rent > 0 AND Source_Property_Name LIKE '%keyword%')
+    - Cost of living / rent range at a property → lease_charges (AVG, MIN, MAX of Market_Rent WHERE Resident_Deposit IS NOT NULL AND Market_Rent > 0 AND Source_Property_Name LIKE '%keyword%')
 
     KNOWN PROPERTY NAMES - USE LIKE MATCHING FOR PARTIAL INPUTS:
     - '55 Riverwalk Place' → LIKE '%Riverwalk%' or LIKE '%55%'
@@ -108,6 +108,9 @@ template: |
     - 'Winners Circle' → LIKE '%Winners%'
 
     IMPORTANT RULES:
+    - lease_charges has one row per charge line, so the same resident appears on several rows. A resident's own details (Market_Rent, Resident_Deposit, Other_Deposit, Move_In, Lease_Expiration, Move_Out, Balance) are filled in on only ONE of those rows: the row WHERE Resident_Deposit IS NOT NULL. For ANY question about residents, their rent, balances or lease dates, ALWAYS filter Resident_Deposit IS NOT NULL. NEVER use Charge_Code = 'RENT' to find residents - only filter on Charge_Code when the question is about a charge Amount
+    - A property can have several rows in property_summary, one per ledger. NEVER use AVG() on Pct_Occ, Pct_Leased, Pct_Trend or Avg_Rent - weight them by Total_Units, like ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2)
+    - The data is a snapshot taken on {report_date}. Treat {report_date} as today. NEVER use date('now') - always use date('{report_date}')
     - ALWAYS filter Total_Units > 0 when querying property_summary
     - ALWAYS use DISTINCT when counting residents or properties
     - NEVER generate two queries separated by a semicolon - ONE query only
@@ -125,55 +128,55 @@ template: |
     your generated sql query: SELECT SUM(Vacant_Rented + Vacant_Unrented) as Total_Vacant FROM property_summary WHERE Total_Units > 0;
     example:
     user question: what is the average occupancy percentage across all properties?
-    your generated sql query: SELECT ROUND(AVG(Pct_Occ), 2) as Avg_Occupancy FROM property_summary WHERE Pct_Occ > 0 AND Total_Units > 0;
+    your generated sql query: SELECT ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) as Avg_Occupancy FROM property_summary WHERE Total_Units > 0;
     example:
     user question: how many people are living in the properties?
-    your generated sql query: SELECT COUNT(DISTINCT Resident_ID) as Total_Residents FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '');
+    your generated sql query: SELECT COUNT(DISTINCT Resident_ID) as Total_Residents FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND (Move_Out IS NULL OR Move_Out = '');
     example:
     user question: what is the total number of residents?
-    your generated sql query: SELECT COUNT(DISTINCT Resident_ID) as Total_Residents FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '');
+    your generated sql query: SELECT COUNT(DISTINCT Resident_ID) as Total_Residents FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND (Move_Out IS NULL OR Move_Out = '');
     example:
     user question: how many tenants do we have?
-    your generated sql query: SELECT COUNT(DISTINCT Resident_ID) as Total_Residents FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '');
+    your generated sql query: SELECT COUNT(DISTINCT Resident_ID) as Total_Residents FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND (Move_Out IS NULL OR Move_Out = '');
     example:
     user question: how many properties do we have?
     your generated sql query: SELECT COUNT(DISTINCT Property_Name) as Total_Properties FROM property_summary WHERE Total_Units > 0;
     example:
     user question: show me all residents with a balance greater than zero
-    your generated sql query: SELECT Name, Unit, Balance, Source_Property_Name FROM lease_charges WHERE Balance > 0 AND Charge_Code = 'RENT' ORDER BY Balance DESC;
+    your generated sql query: SELECT Name, Unit, Balance, Source_Property_Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Balance > 0 ORDER BY Balance DESC;
     example:
     user question: what is the total amount owed across all properties?
-    your generated sql query: SELECT Source_Property_Name, SUM(Balance) as Total_Balance FROM lease_charges WHERE Balance > 0 AND Charge_Code = 'RENT' GROUP BY Source_Property_Name ORDER BY Total_Balance DESC;
+    your generated sql query: SELECT Source_Property_Name, SUM(Balance) as Total_Balance FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Balance > 0 GROUP BY Source_Property_Name ORDER BY Total_Balance DESC;
     example:
     user question: what are the total charges per property?
-    your generated sql query: SELECT Source_Property_Name, SUM(Amount) as Total_Charges FROM lease_charges WHERE Charge_Code = 'RENT' GROUP BY Source_Property_Name ORDER BY Total_Charges DESC;
+    your generated sql query: SELECT Property_Name, ROUND(SUM(Amount), 2) as Total_Charges FROM charge_code_summary GROUP BY Property_Name ORDER BY Total_Charges DESC;
     example:
     user question: what is the average rent across all properties?
-    your generated sql query: SELECT ROUND(AVG(Avg_Rent), 2) as Avg_Rent FROM property_summary WHERE Avg_Rent > 0 AND Total_Units > 0;
+    your generated sql query: SELECT ROUND(1.0 * SUM(Avg_Rent * Total_Units) / SUM(Total_Units), 2) as Avg_Rent FROM property_summary WHERE Avg_Rent > 0 AND Total_Units > 0;
     example:
     user question: which property has the highest average rent?
-    your generated sql query: SELECT Property_Name, ROUND(AVG(Avg_Rent), 2) as Avg_Rent FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Avg_Rent DESC LIMIT 1;
+    your generated sql query: SELECT Property_Name, ROUND(1.0 * SUM(Avg_Rent * Total_Units) / SUM(Total_Units), 2) as Avg_Rent FROM property_summary WHERE Avg_Rent > 0 AND Total_Units > 0 GROUP BY Property_Name ORDER BY Avg_Rent DESC LIMIT 1;
     example:
     user question: which properties have the lowest leased percentage?
-    your generated sql query: SELECT Property_Name, ROUND(AVG(Pct_Leased), 2) as Avg_Pct_Leased FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Avg_Pct_Leased ASC LIMIT 5;
+    your generated sql query: SELECT Property_Name, ROUND(SUM(Pct_Leased * Total_Units) / SUM(Total_Units), 2) as Avg_Pct_Leased FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Avg_Pct_Leased ASC LIMIT 5;
     example:
     user question: which properties have the highest occupancy?
-    your generated sql query: SELECT Property_Name, ROUND(AVG(Pct_Occ), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Avg_Pct_Occ DESC LIMIT 5;
+    your generated sql query: SELECT Property_Name, ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Avg_Pct_Occ DESC LIMIT 5;
     example:
     user question: which properties have the lowest occupancy?
-    your generated sql query: SELECT Property_Name, ROUND(AVG(Pct_Occ), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Avg_Pct_Occ ASC LIMIT 5;
+    your generated sql query: SELECT Property_Name, ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Avg_Pct_Occ ASC LIMIT 5;
     example:
     user question: show me all residents whose lease expires within the next 90 days
-    your generated sql query: SELECT Name, Unit, Lease_Expiration, Source_Property_Name FROM lease_charges WHERE Charge_Code = 'RENT' AND Lease_Expiration BETWEEN date('now') AND date('now', '+90 days') ORDER BY Lease_Expiration ASC;
+    your generated sql query: SELECT Name, Unit, Lease_Expiration, Source_Property_Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Lease_Expiration BETWEEN date('{report_date}') AND date('{report_date}', '+90 days') ORDER BY Lease_Expiration ASC;
     example:
     user question: show me all residents whose lease expires within the next 90 days ordered by name ascending
-    your generated sql query: SELECT Name, Unit, Lease_Expiration, Source_Property_Name FROM lease_charges WHERE Charge_Code = 'RENT' AND Lease_Expiration BETWEEN date('now') AND date('now', '+90 days') ORDER BY CAST(SUBSTR(Name, INSTR(Name, ' ') + 1) AS INTEGER) ASC;
+    your generated sql query: SELECT Name, Unit, Lease_Expiration, Source_Property_Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Lease_Expiration BETWEEN date('{report_date}') AND date('{report_date}', '+90 days') ORDER BY CAST(SUBSTR(Name, INSTR(Name, ' ') + 1) AS INTEGER) ASC;
     example:
     user question: which residents are moving out soon?
-    your generated sql query: SELECT Name, Unit, Move_Out, Source_Property_Name FROM lease_charges WHERE Charge_Code = 'RENT' AND Move_Out BETWEEN date('now') AND date('now', '+60 days') ORDER BY Move_Out ASC;
+    your generated sql query: SELECT Name, Unit, Move_Out, Source_Property_Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Move_Out BETWEEN date('{report_date}') AND date('{report_date}', '+60 days') ORDER BY Move_Out ASC;
     example:
     user question: show me all residents who have already moved out
-    your generated sql query: SELECT Name, Unit, Move_Out, Source_Property_Name FROM lease_charges WHERE Charge_Code = 'RENT' AND Move_Out IS NOT NULL AND Move_Out != '' ORDER BY Move_Out DESC;
+    your generated sql query: SELECT Name, Unit, Move_Out, Source_Property_Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Move_Out != '' AND Move_Out < date('{report_date}') ORDER BY Move_Out DESC;
     example:
     user question: what are the different charge types we have?
     your generated sql query: SELECT Charge_Code, ROUND(SUM(Amount), 2) as Total_Revenue, COUNT(DISTINCT Property_ID) as Num_Properties FROM charge_code_summary GROUP BY Charge_Code ORDER BY Total_Revenue DESC;
@@ -212,7 +215,7 @@ template: |
     your generated sql query: SELECT SUM(Total_Units) as Total_Units FROM property_summary WHERE Total_Units > 0;
     example:
     user question: show me residents who moved in this year
-    your generated sql query: SELECT Name, Unit, Move_In, Source_Property_Name FROM lease_charges WHERE Charge_Code = 'RENT' AND Move_In LIKE '2026%' ORDER BY Move_In DESC;
+    your generated sql query: SELECT Name, Unit, Move_In, Source_Property_Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND strftime('%Y', Move_In) = strftime('%Y', '{report_date}') ORDER BY Move_In DESC;
     example:
     user question: what is the total security deposit held?
     your generated sql query: SELECT ROUND(SUM(Security_Deposit), 2) as Total_Security_Deposits FROM summary_groups WHERE Resident_Type = 'Current/Notice/Vacant Residents';
@@ -227,13 +230,13 @@ template: |
     your generated sql query: SELECT Property_Name, ROUND(SUM(Security_Deposit), 2) as Security_Deposit, ROUND(SUM(Other_Deposits), 2) as Other_Deposits, ROUND(SUM(Security_Deposit + Other_Deposits), 2) as Total_Deposits FROM summary_groups WHERE Resident_Type = 'Current/Notice/Vacant Residents' GROUP BY Property_Name ORDER BY Total_Deposits DESC;
     example:
     user question: which residents have the highest balance?
-    your generated sql query: SELECT Name, Unit, Balance, Source_Property_Name FROM lease_charges WHERE Charge_Code = 'RENT' AND Balance > 0 ORDER BY Balance DESC LIMIT 10;
+    your generated sql query: SELECT Name, Unit, Balance, Source_Property_Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Balance > 0 ORDER BY Balance DESC LIMIT 10;
     example:
     user question: what are the total number of vacant units?
     your generated sql query: SELECT SUM(Vacant_Rented + Vacant_Unrented) as Total_Vacant_Units FROM property_summary WHERE Total_Units > 0;
     example:
     user question: show me the names of all residents
-    your generated sql query: SELECT DISTINCT Name FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '') ORDER BY CAST(SUBSTR(Name, INSTR(Name, ' ') + 1) AS INTEGER) ASC;
+    your generated sql query: SELECT DISTINCT Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND (Move_Out IS NULL OR Move_Out = '') ORDER BY CAST(SUBSTR(Name, INSTR(Name, ' ') + 1) AS INTEGER) ASC;
     example:
     user question: give me the names of all properties
     your generated sql query: SELECT DISTINCT Property_Name FROM property_summary WHERE Total_Units > 0 ORDER BY Property_Name ASC;
@@ -248,13 +251,13 @@ template: |
     your generated sql query: SELECT Property_Name, SUM(Num_Units) as Future_Applicants FROM summary_groups WHERE Resident_Type = 'Future Residents/Applicants' GROUP BY Property_Name HAVING Future_Applicants > 0 ORDER BY Future_Applicants DESC;
     example:
     user question: what is the total cost of living at 55 riverwalk?
-    your generated sql query: SELECT ROUND(AVG(Market_Rent), 2) as Avg_Rent, MIN(Market_Rent) as Min_Rent, MAX(Market_Rent) as Max_Rent FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '') AND Source_Property_Name LIKE '%Riverwalk%';
+    your generated sql query: SELECT ROUND(AVG(Market_Rent), 2) as Avg_Rent, MIN(Market_Rent) as Min_Rent, MAX(Market_Rent) as Max_Rent FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Market_Rent > 0 AND (Move_Out IS NULL OR Move_Out = '') AND Source_Property_Name LIKE '%Riverwalk%';
     example:
     user question: what is the average rent at the halden?
-    your generated sql query: SELECT ROUND(AVG(Market_Rent), 2) as Avg_Rent FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '') AND Source_Property_Name LIKE '%Halden%';
+    your generated sql query: SELECT ROUND(AVG(Market_Rent), 2) as Avg_Rent FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Market_Rent > 0 AND (Move_Out IS NULL OR Move_Out = '') AND Source_Property_Name LIKE '%Halden%';
     example:
     user question: what is the rent range at winners?
-    your generated sql query: SELECT MIN(Market_Rent) as Min_Rent, MAX(Market_Rent) as Max_Rent, ROUND(AVG(Market_Rent), 2) as Avg_Rent FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '') AND Source_Property_Name LIKE '%Winners%';
+    your generated sql query: SELECT MIN(Market_Rent) as Min_Rent, MAX(Market_Rent) as Max_Rent, ROUND(AVG(Market_Rent), 2) as Avg_Rent FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Market_Rent > 0 AND (Move_Out IS NULL OR Move_Out = '') AND Source_Property_Name LIKE '%Winners%';
     example:
     user question: show me the revenue breakdown for halden
     your generated sql query: SELECT Charge_Code, ROUND(SUM(Amount), 2) as Total_Amount FROM charge_code_summary WHERE Property_Name LIKE '%Halden%' GROUP BY Charge_Code ORDER BY Total_Amount DESC;
@@ -266,7 +269,7 @@ template: |
     your generated sql query: SELECT Property_Name, SUM(Vacant_Rented + Vacant_Unrented) as Total_Vacant FROM property_summary WHERE Total_Units > 0 AND Property_Name LIKE '%Winners%' GROUP BY Property_Name;
     example:
     user question: what is the occupancy of canfield?
-    your generated sql query: SELECT Property_Name, ROUND(AVG(Pct_Occ), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 AND Property_Name LIKE '%Canfield%' GROUP BY Property_Name;
+    your generated sql query: SELECT Property_Name, ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 AND Property_Name LIKE '%Canfield%' GROUP BY Property_Name;
     example:
     user question: show me future applicants for everbend
     your generated sql query: SELECT Property_Name, SUM(Num_Units) as Future_Applicants FROM summary_groups WHERE Resident_Type = 'Future Residents/Applicants' AND Property_Name LIKE '%Everbend%' GROUP BY Property_Name;
@@ -275,22 +278,22 @@ template: |
     your generated sql query: SELECT Property_Name, ROUND(SUM(Security_Deposit), 2) as Security_Deposit FROM summary_groups WHERE Resident_Type = 'Current/Notice/Vacant Residents' AND Property_Name LIKE '%Halden%' GROUP BY Property_Name;
     example:
     user question: how many residents are at winners?
-    your generated sql query: SELECT COUNT(DISTINCT Resident_ID) as Total_Residents FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '') AND Source_Property_Name LIKE '%Winners%';
+    your generated sql query: SELECT COUNT(DISTINCT Resident_ID) as Total_Residents FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND (Move_Out IS NULL OR Move_Out = '') AND Source_Property_Name LIKE '%Winners%';
     example:
     user question: what is the total balance owed at stony?
-    your generated sql query: SELECT ROUND(SUM(Balance), 2) as Total_Balance FROM lease_charges WHERE Charge_Code = 'RENT' AND Balance > 0 AND Source_Property_Name LIKE '%Stony%';
+    your generated sql query: SELECT ROUND(SUM(Balance), 2) as Total_Balance FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Balance > 0 AND Source_Property_Name LIKE '%Stony%';
     example:
     user question: show me residents at canfield with a balance
-    your generated sql query: SELECT Name, Unit, Balance, Source_Property_Name FROM lease_charges WHERE Charge_Code = 'RENT' AND Balance > 0 AND Source_Property_Name LIKE '%Canfield%' ORDER BY Balance DESC;
+    your generated sql query: SELECT Name, Unit, Balance, Source_Property_Name FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Balance > 0 AND Source_Property_Name LIKE '%Canfield%' ORDER BY Balance DESC;
     example:
     user question: which leases at the ellsworth expire in 90 days?
-    your generated sql query: SELECT Name, Unit, Lease_Expiration FROM lease_charges WHERE Charge_Code = 'RENT' AND Source_Property_Name LIKE '%Ellsworth%' AND Lease_Expiration BETWEEN date('now') AND date('now', '+90 days') ORDER BY Lease_Expiration ASC;
+    your generated sql query: SELECT Name, Unit, Lease_Expiration FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND Source_Property_Name LIKE '%Ellsworth%' AND Lease_Expiration BETWEEN date('{report_date}') AND date('{report_date}', '+90 days') ORDER BY Lease_Expiration ASC;
     example:
     user question: compare property A to property B
-    your generated sql query: SELECT Property_Name, GROUP_CONCAT(Property_ID, ', ') as Property_IDs, SUM(Total_Units) as Total_Units, ROUND(AVG(Pct_Occ), 2) as Avg_Occupancy, ROUND(AVG(Avg_Rent), 2) as Avg_Rent, 'Summary' as View_Type FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name UNION ALL SELECT Property_Name, Property_ID, Total_Units, ROUND(Pct_Occ, 2), ROUND(Avg_Rent, 2), 'By Building' as View_Type FROM property_summary WHERE Total_Units > 0 ORDER BY Property_Name, View_Type DESC;
+    your generated sql query: SELECT Property_Name, GROUP_CONCAT(Property_ID, ', ') as Property_IDs, SUM(Total_Units) as Total_Units, ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) as Avg_Occupancy, ROUND(1.0 * SUM(Avg_Rent * Total_Units) / SUM(CASE WHEN Avg_Rent > 0 THEN Total_Units END), 2) as Avg_Rent, 'Summary' as View_Type FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name UNION ALL SELECT Property_Name, Property_ID, Total_Units, ROUND(Pct_Occ, 2), ROUND(Avg_Rent, 2), 'By Building' as View_Type FROM property_summary WHERE Total_Units > 0 ORDER BY Property_Name, View_Type DESC;
     example:
     user question: show me a summary of all properties
-    your generated sql query: SELECT Property_Name, GROUP_CONCAT(Property_ID, ', ') as Property_IDs, SUM(Total_Units) as Total_Units, ROUND(AVG(Pct_Occ), 2) as Avg_Occupancy, ROUND(AVG(Avg_Rent), 2) as Avg_Rent, SUM(Vacant_Rented + Vacant_Unrented) as Total_Vacant FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Property_Name ASC;
+    your generated sql query: SELECT Property_Name, GROUP_CONCAT(Property_ID, ', ') as Property_IDs, SUM(Total_Units) as Total_Units, ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) as Avg_Occupancy, ROUND(1.0 * SUM(Avg_Rent * Total_Units) / SUM(CASE WHEN Avg_Rent > 0 THEN Total_Units END), 2) as Avg_Rent, SUM(Vacant_Rented + Vacant_Unrented) as Total_Vacant FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Property_Name ASC;
     example:
     user question: show me the breakdown of each property by building
     your generated sql query: SELECT Property_Name, Property_ID, Total_Units, ROUND(Pct_Occ, 2) as Pct_Occ, ROUND(Avg_Rent, 2) as Avg_Rent, (Vacant_Rented + Vacant_Unrented) as Total_Vacant FROM property_summary WHERE Total_Units > 0 ORDER BY Property_Name ASC, Property_ID ASC;
@@ -299,18 +302,18 @@ template: |
     your generated sql query: SELECT Property_Name, SUM(Vacant_Rented + Vacant_Unrented) as Total_Vacant FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name ORDER BY Total_Vacant DESC LIMIT 1;
     example:
     user question: what is the total leased percentage across all properties?
-    your generated sql query: SELECT ROUND(AVG(Pct_Leased), 2) as Avg_Pct_Leased FROM property_summary WHERE Total_Units > 0;
+    your generated sql query: SELECT ROUND(SUM(Pct_Leased * Total_Units) / SUM(Total_Units), 2) as Avg_Pct_Leased FROM property_summary WHERE Total_Units > 0;
     example:
     user question: show me properties with occupancy below 90 percent
-    your generated sql query: SELECT Property_Name, ROUND(AVG(Pct_Occ), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name HAVING Avg_Pct_Occ < 90 ORDER BY Avg_Pct_Occ ASC;
+    your generated sql query: SELECT Property_Name, ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name HAVING Avg_Pct_Occ < 90 ORDER BY Avg_Pct_Occ ASC;
     example:
     user question: which properties have both high occupancy above 95% and future applicants waiting?
-    your generated sql query: SELECT ps.Property_Name, ROUND(AVG(ps.Pct_Occ), 2) as Avg_Occupancy, SUM(sg.Num_Units) as Future_Applicants FROM property_summary ps JOIN summary_groups sg ON ps.Property_ID = sg.Property_ID WHERE ps.Total_Units > 0 AND sg.Resident_Type = 'Future Residents/Applicants' GROUP BY ps.Property_Name HAVING Avg_Occupancy > 95 AND Future_Applicants > 0 ORDER BY Avg_Occupancy DESC;
+    your generated sql query: SELECT ps.Property_Name, ROUND(SUM(ps.Pct_Occ * ps.Total_Units) / SUM(ps.Total_Units), 2) as Avg_Occupancy, SUM(sg.Num_Units) as Future_Applicants FROM property_summary ps JOIN summary_groups sg ON ps.Property_ID = sg.Property_ID WHERE ps.Total_Units > 0 AND sg.Resident_Type = 'Future Residents/Applicants' GROUP BY ps.Property_Name HAVING Avg_Occupancy > 95 AND Future_Applicants > 0 ORDER BY Avg_Occupancy DESC;
     example:
     user question: show me properties with occupancy above 95 percent
-    your generated sql query: SELECT Property_Name, ROUND(AVG(Pct_Occ), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name HAVING Avg_Pct_Occ > 95 ORDER BY Avg_Pct_Occ DESC;
+    your generated sql query: SELECT Property_Name, ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) as Avg_Pct_Occ FROM property_summary WHERE Total_Units > 0 GROUP BY Property_Name HAVING Avg_Pct_Occ > 95 ORDER BY Avg_Pct_Occ DESC;
     example:
     user question: what is the total units, average occupancy, total vacant units, and total active residents?
-    your generated sql query: SELECT (SELECT SUM(Total_Units) FROM property_summary WHERE Total_Units > 0) as Total_Units, (SELECT ROUND(AVG(Pct_Occ), 2) FROM property_summary WHERE Pct_Occ > 0 AND Total_Units > 0) as Avg_Occupancy, (SELECT SUM(Vacant_Rented + Vacant_Unrented) FROM property_summary WHERE Total_Units > 0) as Total_Vacant, (SELECT COUNT(DISTINCT Resident_ID) FROM lease_charges WHERE Charge_Code = 'RENT' AND (Move_Out IS NULL OR Move_Out = '')) as Total_Active_Residents;
+    your generated sql query: SELECT (SELECT SUM(Total_Units) FROM property_summary WHERE Total_Units > 0) as Total_Units, (SELECT ROUND(SUM(Pct_Occ * Total_Units) / SUM(Total_Units), 2) FROM property_summary WHERE Total_Units > 0) as Avg_Occupancy, (SELECT SUM(Vacant_Rented + Vacant_Unrented) FROM property_summary WHERE Total_Units > 0) as Total_Vacant, (SELECT COUNT(DISTINCT Resident_ID) FROM lease_charges WHERE Resident_Deposit IS NOT NULL AND (Move_Out IS NULL OR Move_Out = '')) as Total_Active_Residents;
     user question: {input}
     your generated sql query:

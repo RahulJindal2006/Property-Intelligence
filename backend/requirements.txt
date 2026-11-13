@@ -1,10 +1,11 @@
-fastapi
-uvicorn[standard]
-langchain
-langchain-openai
-langchain-community
-pydantic
-pydantic-settings
-pandas
-pyyaml
-python-dotenv
+# What the API and script.py import, at the versions the checks were last run against (Python 3.13).
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+langchain-core==1.8.0
+langchain-anthropic==1.7.10
+langchain-openai==1.7.4
+pandas==3.0.5
+openpyxl==3.1.5
+pydantic==2.13.5
+pyyaml==6.0.3
+python-dotenv==1.2.3

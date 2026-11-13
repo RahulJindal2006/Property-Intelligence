@@ -1,0 +1,896 @@
+{
+ "report": "ResAnalytics_Rent_Roll_with_Lease_Charges_126r.xlsx",
+ "sheet_rows": 1614,
+ "samples": [
+  {
+   "key": "residents",
+   "label": "Resident rows",
+   "table": "lease_charges",
+   "raw": [
+    {
+     "row": 1,
+     "kind": "title",
+     "cells": [
+      "Rent Roll with Lease Charges",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 2,
+     "kind": "title",
+     "cells": [
+      "The Halden (126r)",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 3,
+     "kind": "title",
+     "cells": [
+      "As Of = 02/25/2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 4,
+     "kind": "title",
+     "cells": [
+      "Month Year = 02/2026",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 5,
+     "kind": "header",
+     "cells": [
+      "Unit",
+      "Unit Type",
+      "Unit",
+      "Resident",
+      "Name",
+      "Market",
+      "Charge",
+      "Amount",
+      "Resident",
+      "Other",
+      "Move In",
+      "Lease",
+      "Move Out",
+      "Balance"
+     ],
+     "becomes": null
+    },
+    {
+     "row": 6,
+     "kind": "header",
+     "cells": [
+      "",
+      "",
+      "Sq Ft",
+      "",
+      "",
+      "Rent",
+      "Code",
+      "",
+      "Deposit",
+      "Deposit",
+      "",
+      "Expiration",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 7,
+     "kind": "section",
+     "cells": [
+      "Current/Notice/Vacant Residents",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 8,
+     "kind": "resident",
+     "cells": [
+      "1101",
+      "126mxB05",
+      "1341",
+      "t0023138",
+      "Resident 1",
+      "4878",
+      "RENT",
+      "4435",
+      "4787",
+      "0",
+      "07/23/2025",
+      "07/22/2026",
+      "",
+      "0"
+     ],
+     "becomes": 0
+    },
+    {
+     "row": 9,
+     "kind": "charge",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "AMENITY",
+      "50",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": 1
+    },
+    {
+     "row": 10,
+     "kind": "charge",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "PARKING",
+      "85",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": 2
+    },
+    {
+     "row": 11,
+     "kind": "charge",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "CONRENT",
+      "-839.09",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": 3
+    },
+    {
+     "row": 12,
+     "kind": "total",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Total",
+      "3730.91",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 13,
+     "kind": "blank",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 14,
+     "kind": "resident",
+     "cells": [
+      "1102",
+      "126mxC01",
+      "1568",
+      "t0016649",
+      "Resident 2",
+      "5942",
+      "AMENITY",
+      "50",
+      "5861",
+      "0",
+      "02/26/2025",
+      "05/25/2026",
+      "",
+      "0"
+     ],
+     "becomes": 4
+    },
+    {
+     "row": 15,
+     "kind": "charge",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "RENT",
+      "5470",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": 5
+    },
+    {
+     "row": 16,
+     "kind": "charge",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "PARKING",
+      "85",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": 6
+    },
+    {
+     "row": 17,
+     "kind": "charge",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "RENT",
+      "5861",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": 7
+    },
+    {
+     "row": 18,
+     "kind": "total",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Total",
+      "11466",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 19,
+     "kind": "blank",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 20,
+     "kind": "resident",
+     "cells": [
+      "1104",
+      "126mxB02",
+      "1075",
+      "t126r002",
+      "Resident 3",
+      "4238",
+      "AMENITY",
+      "50",
+      "300",
+      "0",
+      "08/21/2025",
+      "09/19/2026",
+      "",
+      "0"
+     ],
+     "becomes": 8
+    },
+    {
+     "row": 21,
+     "kind": "charge",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "PARKING",
+      "85",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": 9
+    },
+    {
+     "row": 22,
+     "kind": "charge",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "RENT",
+      "3775",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": 10
+    },
+    {
+     "row": 23,
+     "kind": "total",
+     "cells": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Total",
+      "3910",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "becomes": null
+    }
+   ],
+   "clean": [
+    {
+     "Unit": "1101",
+     "Unit_Type": "126mxB05",
+     "Sq_Ft": 1341,
+     "Resident_ID": "t0023138",
+     "Name": "Resident 1",
+     "Market_Rent": 4878.0,
+     "Charge_Code": "RENT",
+     "Amount": 4435.0,
+     "Resident_Deposit": 4787.0,
+     "Other_Deposit": 0.0,
+     "Move_In": "2025-07-23",
+     "Lease_Expiration": "2026-07-22",
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1101",
+     "Unit_Type": "126mxB05",
+     "Sq_Ft": 1341,
+     "Resident_ID": "t0023138",
+     "Name": "Resident 1",
+     "Market_Rent": 0.0,
+     "Charge_Code": "AMENITY",
+     "Amount": 50.0,
+     "Resident_Deposit": null,
+     "Other_Deposit": null,
+     "Move_In": null,
+     "Lease_Expiration": null,
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1101",
+     "Unit_Type": "126mxB05",
+     "Sq_Ft": 1341,
+     "Resident_ID": "t0023138",
+     "Name": "Resident 1",
+     "Market_Rent": 0.0,
+     "Charge_Code": "PARKING",
+     "Amount": 85.0,
+     "Resident_Deposit": null,
+     "Other_Deposit": null,
+     "Move_In": null,
+     "Lease_Expiration": null,
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1101",
+     "Unit_Type": "126mxB05",
+     "Sq_Ft": 1341,
+     "Resident_ID": "t0023138",
+     "Name": "Resident 1",
+     "Market_Rent": 0.0,
+     "Charge_Code": "CONRENT",
+     "Amount": -839.09,
+     "Resident_Deposit": null,
+     "Other_Deposit": null,
+     "Move_In": null,
+     "Lease_Expiration": null,
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1102",
+     "Unit_Type": "126mxC01",
+     "Sq_Ft": 1568,
+     "Resident_ID": "t0016649",
+     "Name": "Resident 2",
+     "Market_Rent": 5942.0,
+     "Charge_Code": "AMENITY",
+     "Amount": 50.0,
+     "Resident_Deposit": 5861.0,
+     "Other_Deposit": 0.0,
+     "Move_In": "2025-02-26",
+     "Lease_Expiration": "2026-05-25",
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1102",
+     "Unit_Type": "126mxC01",
+     "Sq_Ft": 1568,
+     "Resident_ID": "t0016649",
+     "Name": "Resident 2",
+     "Market_Rent": 0.0,
+     "Charge_Code": "RENT",
+     "Amount": 5470.0,
+     "Resident_Deposit": null,
+     "Other_Deposit": null,
+     "Move_In": null,
+     "Lease_Expiration": null,
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1102",
+     "Unit_Type": "126mxC01",
+     "Sq_Ft": 1568,
+     "Resident_ID": "t0016649",
+     "Name": "Resident 2",
+     "Market_Rent": 0.0,
+     "Charge_Code": "PARKING",
+     "Amount": 85.0,
+     "Resident_Deposit": null,
+     "Other_Deposit": null,
+     "Move_In": null,
+     "Lease_Expiration": null,
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1102",
+     "Unit_Type": "126mxC01",
+     "Sq_Ft": 1568,
+     "Resident_ID": "t0016649",
+     "Name": "Resident 2",
+     "Market_Rent": 0.0,
+     "Charge_Code": "RENT",
+     "Amount": 5861.0,
+     "Resident_Deposit": null,
+     "Other_Deposit": null,
+     "Move_In": null,
+     "Lease_Expiration": null,
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1104",
+     "Unit_Type": "126mxB02",
+     "Sq_Ft": 1075,
+     "Resident_ID": "t126r002",
+     "Name": "Resident 3",
+     "Market_Rent": 4238.0,
+     "Charge_Code": "AMENITY",
+     "Amount": 50.0,
+     "Resident_Deposit": 300.0,
+     "Other_Deposit": 0.0,
+     "Move_In": "2025-08-21",
+     "Lease_Expiration": "2026-09-19",
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1104",
+     "Unit_Type": "126mxB02",
+     "Sq_Ft": 1075,
+     "Resident_ID": "t126r002",
+     "Name": "Resident 3",
+     "Market_Rent": 0.0,
+     "Charge_Code": "PARKING",
+     "Amount": 85.0,
+     "Resident_Deposit": null,
+     "Other_Deposit": null,
+     "Move_In": null,
+     "Lease_Expiration": null,
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Unit": "1104",
+     "Unit_Type": "126mxB02",
+     "Sq_Ft": 1075,
+     "Resident_ID": "t126r002",
+     "Name": "Resident 3",
+     "Market_Rent": 0.0,
+     "Charge_Code": "RENT",
+     "Amount": 3775.0,
+     "Resident_Deposit": null,
+     "Other_Deposit": null,
+     "Move_In": null,
+     "Lease_Expiration": null,
+     "Move_Out": null,
+     "Balance": 0.0,
+     "Property_ID": "126r",
+     "Source_Property_Name": "The Halden (126r)",
+     "Report_Date": "02/25/2026"
+    }
+   ]
+  },
+  {
+   "key": "charges",
+   "label": "Charge summary",
+   "table": "charge_code_summary",
+   "raw": [
+    {
+     "row": 1602,
+     "kind": "title",
+     "cells": [
+      "Summary of Charges by Charge Code ",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 1603,
+     "kind": "title",
+     "cells": [
+      "(Current/Notice Residents Only)",
+      ""
+     ],
+     "becomes": null
+    },
+    {
+     "row": 1604,
+     "kind": "header",
+     "cells": [
+      "Charge Code",
+      "Amount"
+     ],
+     "becomes": null
+    },
+    {
+     "row": 1605,
+     "kind": "charge",
+     "cells": [
+      "RENT",
+      "1013353.67"
+     ],
+     "becomes": 0
+    },
+    {
+     "row": 1606,
+     "kind": "charge",
+     "cells": [
+      "AMENITY",
+      "13550"
+     ],
+     "becomes": 1
+    },
+    {
+     "row": 1607,
+     "kind": "charge",
+     "cells": [
+      "PARKING",
+      "27625"
+     ],
+     "becomes": 2
+    },
+    {
+     "row": 1608,
+     "kind": "charge",
+     "cells": [
+      "CONRENT",
+      "-19968.64"
+     ],
+     "becomes": 3
+    },
+    {
+     "row": 1609,
+     "kind": "charge",
+     "cells": [
+      "BIKE",
+      "700"
+     ],
+     "becomes": 4
+    },
+    {
+     "row": 1610,
+     "kind": "charge",
+     "cells": [
+      "PETFEEM",
+      "1535"
+     ],
+     "becomes": 5
+    },
+    {
+     "row": 1611,
+     "kind": "charge",
+     "cells": [
+      "SEC8CRD",
+      "-2907"
+     ],
+     "becomes": 6
+    },
+    {
+     "row": 1612,
+     "kind": "charge",
+     "cells": [
+      "SUBSIDY",
+      "2907"
+     ],
+     "becomes": 7
+    },
+    {
+     "row": 1613,
+     "kind": "charge",
+     "cells": [
+      "CONEMP",
+      "-1950.5"
+     ],
+     "becomes": 8
+    },
+    {
+     "row": 1614,
+     "kind": "total",
+     "cells": [
+      "Total",
+      "1,034,844.53"
+     ],
+     "becomes": null
+    }
+   ],
+   "clean": [
+    {
+     "Charge_Code": "RENT",
+     "Amount": 1013353.67,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Charge_Code": "AMENITY",
+     "Amount": 13550.0,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Charge_Code": "PARKING",
+     "Amount": 27625.0,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Charge_Code": "CONRENT",
+     "Amount": -19968.64,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Charge_Code": "BIKE",
+     "Amount": 700.0,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Charge_Code": "PETFEEM",
+     "Amount": 1535.0,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Charge_Code": "SEC8CRD",
+     "Amount": -2907.0,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Charge_Code": "SUBSIDY",
+     "Amount": 2907.0,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    },
+    {
+     "Charge_Code": "CONEMP",
+     "Amount": -1950.5,
+     "Property_ID": "126r",
+     "Property_Name": "The Halden",
+     "Report_Date": "02/25/2026"
+    }
+   ]
+  }
+ ]
+}

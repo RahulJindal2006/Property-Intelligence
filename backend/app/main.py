@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.config import PHOTOS_DIR
-from app.routers import chat, dashboard, properties, schema, issues
+from app.routers import chat, dashboard, properties, schema, issues, examples, pipeline
 
 app = FastAPI(title="Property Management API")
 
@@ -21,6 +21,8 @@ app.include_router(dashboard.router)
 app.include_router(properties.router)
 app.include_router(schema.router)
 app.include_router(issues.router)
+app.include_router(examples.router)
+app.include_router(pipeline.router)
 
 
 @app.get("/api/health")

@@ -1,0 +1,107 @@
+/* Design tokens. Every colour in the interface is one of these.
+   The interface itself is neutral: white, ink and three greys. Blue marks what you can act on.
+   Green, red and grey are reserved for data and always mean occupied, vacant and not reported. */
+
+:root {
+  /* surfaces */
+  --bg: #ffffff;
+  --bg-subtle: #f7f8fa;
+  --bg-muted: #eef0f4;
+  --bg-raised: #ffffff;
+  --bg-code: #0e1117;
+  --bg-invert: #0c0e12;
+  /* text */
+  --fg: #0c0e12;
+  --fg-2: #454b57;
+  --fg-3: #687080;
+  --fg-code: #e7eaf0;
+  --fg-invert: #ffffff;
+  /* lines */
+  --line: #e8eaee;
+  --line-strong: #d4d8df;
+  /* action */
+  --accent: #1a5bdb;
+  --accent-soft: #ebf1fe;
+  --accent-line: #b9cef8;
+  /* data */
+  --occ: #12855f;
+  --vac: #d8452b;
+  --other: #9aa2b0;
+  --series: #2a66e8;
+  --vac-soft: #fcebe7;
+  --neg: #c0381f;
+  /* SQL colouring, on the code surface */
+  --sql-key: #8db4ff;
+  --sql-lit: #f3c48b;
+  /* depth: overlays only */
+  --shadow: 0 1px 2px rgba(12, 14, 18, 0.05), 0 12px 32px rgba(12, 14, 18, 0.12);
+  --veil: rgba(12, 14, 18, 0.4);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --side: 244px;
+  --top: 56px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Dark values, written twice: once for a system set to dark, once for an explicit choice. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b0c0f;
+    --bg-subtle: #101216;
+    --bg-muted: #191c22;
+    --bg-raised: #14161b;
+    --bg-code: #12151b;
+    --bg-invert: #f2f4f7;
+    --fg: #f2f4f7;
+    --fg-2: #b6bcc8;
+    --fg-3: #8a91a0;
+    --fg-code: #e7eaf0;
+    --fg-invert: #0c0e12;
+    --line: #1f232a;
+    --line-strong: #2e333c;
+    --accent: #6ea0ff;
+    --accent-soft: #152037;
+    --accent-line: #2a4170;
+    --occ: #1fa67a;
+    --vac: #e0523a;
+    --other: #5a6170;
+    --series: #4a86f0;
+    --vac-soft: #2c1512;
+    --neg: #f07c66;
+    --shadow: 0 0 0 1px #2e333c, 0 16px 40px rgba(0, 0, 0, 0.55);
+    --veil: rgba(0, 0, 0, 0.6);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0c0f;
+  --bg-subtle: #101216;
+  --bg-muted: #191c22;
+  --bg-raised: #14161b;
+  --bg-code: #12151b;
+  --bg-invert: #f2f4f7;
+  --fg: #f2f4f7;
+  --fg-2: #b6bcc8;
+  --fg-3: #8a91a0;
+  --fg-code: #e7eaf0;
+  --fg-invert: #0c0e12;
+  --line: #1f232a;
+  --line-strong: #2e333c;
+  --accent: #6ea0ff;
+  --accent-soft: #152037;
+  --accent-line: #2a4170;
+  --occ: #1fa67a;
+  --vac: #e0523a;
+  --other: #5a6170;
+  --series: #4a86f0;
+  --vac-soft: #2c1512;
+  --neg: #f07c66;
+  --shadow: 0 0 0 1px #2e333c, 0 16px 40px rgba(0, 0, 0, 0.55);
+  --veil: rgba(0, 0, 0, 0.6);
+}
+:root[data-theme="light"] { color-scheme: light; }

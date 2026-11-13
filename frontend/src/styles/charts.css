@@ -1,0 +1,82 @@
+/* Charts. Marks are thin, labels are plain text in the interface greys, and every chart has a hover state. */
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12.5px; color: var(--fg-2); }
+.legend-item { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; transition: background 120ms, border-color 120ms; }
+button.legend-item:hover { background: var(--bg-muted); }
+button.legend-item[aria-pressed="true"] { background: var(--bg); border-color: var(--line-strong); color: var(--fg); }
+.legend-item b { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.swatch { width: 10px; height: 10px; border-radius: 2.5px; flex: none; display: inline-block; }
+
+/* ---------- the skyline: every unit in the portfolio ---------- */
+.skyline { display: grid; grid-template-rows: auto auto; column-gap: 14px; align-items: end; min-width: 980px; padding-right: 12px; }
+.tower { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; text-align: left; border-radius: 4px; transition: opacity 160ms; }
+.tower > svg { align-self: end; }
+.tower-label { align-self: start; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line-strong); min-width: 0; }
+.tower-label b { display: block; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+/* a name may run a little into the gap beside a narrow building */
+.tower-label span { display: block; margin-right: -10px; font-size: 11.5px; line-height: 1.25; letter-spacing: -0.005em; color: var(--fg-3); hyphens: auto; overflow-wrap: break-word; }
+.tower:hover .tower-label, .tower:focus-visible .tower-label { border-top-color: var(--fg); }
+.tower:hover .tower-label span, .tower:focus-visible .tower-label span { color: var(--fg); }
+.skyline:hover .tower:not(:hover), .skyline:focus-within .tower:not(:focus-visible):not(:hover) { opacity: 0.42; }
+.tower svg { transform-origin: bottom; animation: grow-y 700ms var(--ease) both; }
+
+/* ---------- stacked status bar ---------- */
+.stackbar { display: flex; gap: 2px; height: 14px; }
+.stackbar > i { display: block; height: 100%; min-width: 3px; border-radius: 3px; transition: opacity 160ms; transform-origin: left; animation: grow-x 600ms var(--ease) both; }
+.stackbar.thick { height: 22px; }
+.stackbar.thick > i { border-radius: 4px; }
+
+/* ---------- dot plot: where each property sits against the portfolio ---------- */
+.dots { display: grid; gap: 0; }
+.dots-row { display: grid; grid-template-columns: minmax(96px, 172px) minmax(0, 1fr) 52px; align-items: center; gap: 12px; height: 32px; padding: 0 16px; width: 100%; text-align: left; font-size: 13px; transition: background 100ms; }
+.dots-row:hover, .dots-row:focus-visible { background: var(--bg-subtle); }
+.dots-row[aria-pressed="true"] { background: var(--accent-soft); }
+.dots-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dots-row .value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.dots-track { position: relative; height: 100%; }
+.dots-track::before { content: ""; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--line); }
+.dots-stem { position: absolute; top: calc(50% - 1px); height: 2px; background: var(--fg-3); opacity: 0.45; border-radius: 1px; }
+.dots-dot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 2px var(--bg); transition: transform 120ms; }
+.dots-row:hover .dots-dot { transform: scale(1.25); }
+.dots-row.low .dots-dot { background: var(--vac); }
+.dots-row.low .value { color: var(--neg); }
+.dots-row.low .dots-stem { background: var(--vac); opacity: 0.5; }
+.dots-row:hover .dots-dot, .dots-row[aria-pressed="true"] .dots-dot { box-shadow: 0 0 0 2px var(--bg-subtle); }
+.dots-row.axis { height: 26px; cursor: default; font-size: 11.5px; color: var(--fg-3); }
+.dots-row.axis:hover { background: none; }
+.dots-row.axis .dots-track::before { display: none; }
+.dots-tick { position: absolute; top: 6px; translate: -50% 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dots-ref { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--fg-3); opacity: 0.55; pointer-events: none; }
+.dots-row[data-dim="true"] { opacity: 0.45; }
+
+/* ---------- buckets ---------- */
+.buckets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: end; }
+.bucket { display: grid; gap: 6px; text-align: left; padding: 8px; margin: -8px; border-radius: var(--r-md); transition: background 120ms; }
+.bucket:hover { background: var(--bg-subtle); }
+.bucket[aria-pressed="true"] { background: var(--accent-soft); }
+.bucket-bar { display: flex; align-items: flex-end; height: 84px; }
+.bucket-bar i { display: block; width: 100%; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--series); transform-origin: bottom; animation: grow-y 500ms var(--ease) both; }
+.bucket b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.bucket span { font-size: 12px; color: var(--fg-3); line-height: 1.3; }
+
+/* ---------- Recharts, restyled to match ---------- */
+.recharts-wrapper, .recharts-surface { outline: none; }
+.recharts-cartesian-axis-tick-value { font-size: 11.5px; fill: var(--fg-3); font-variant-numeric: tabular-nums; }
+.recharts-cartesian-grid line { stroke: var(--line); }
+.recharts-bar-rectangle { cursor: pointer; }
+.recharts-label { font-size: 11.5px; fill: var(--fg-2); }
+
+/* ---------- a ranked list of bars, for any label and number ---------- */
+.barlist { display: grid; gap: 2px; }
+.barlist-row { display: grid; grid-template-columns: minmax(80px, min(var(--label, 200px), 42%)) minmax(0, 1fr) minmax(56px, auto); align-items: center; gap: 12px; min-height: 28px; padding: 0 8px; margin: 0 -8px; border-radius: 6px; font-size: 13px; text-align: left; transition: background 100ms; }
+.barlist-row:hover, .barlist-row:focus-visible { background: var(--bg-subtle); }
+.barlist-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
+.barlist-row .name.mono { font-size: 12px; }
+.barlist-row .value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.barlist-track { position: relative; height: 10px; }
+.barlist-track i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--series); border-radius: 0 3px 3px 0; transform-origin: left; animation: grow-x 500ms var(--ease) both; }
+.barlist-track i.minus { background: var(--vac); border-radius: 3px 0 0 3px; transform-origin: right; }
+.barlist-zero { position: absolute; top: -5px; bottom: -5px; width: 1px; background: var(--line-strong); }
+
+.tip.inline { position: static; }
+.bubble { cursor: pointer; transition: opacity 160ms; }

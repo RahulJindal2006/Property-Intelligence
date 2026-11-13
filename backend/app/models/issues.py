@@ -1,11 +1,12 @@
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import Literal, Optional
 
 
 class IssueCreate(BaseModel):
-    question: str
-    what_went_wrong: str
-    severity: str = "Low"
+    # Anyone can send a report, so each part has a ceiling. The report dialog stays well inside these.
+    question: str = Field(max_length=1000)
+    what_went_wrong: str = Field(max_length=4000)
+    severity: Literal["Low", "Medium", "High"] = "Low"
 
 
 class IssueResponse(BaseModel):

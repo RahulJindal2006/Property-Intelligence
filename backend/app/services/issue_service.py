@@ -4,6 +4,8 @@ from datetime import datetime
 from app.config import ISSUES_FILE, RESOLVED_ISSUES_FILE
 from app.models.issues import IssueCreate, IssueResponse, IssuesListResponse
 
+MAX_REPORTS = 1000  # reports kept on file
+
 
 def save_issue(issue: IssueCreate) -> bool:
     try:
@@ -15,6 +17,8 @@ def save_issue(issue: IssueCreate) -> bool:
         }])
         if os.path.exists(ISSUES_FILE):
             existing = pd.read_csv(ISSUES_FILE)
+            if len(existing) >= MAX_REPORTS:  # the file is public to write to, so it is not allowed to grow without end
+                return False
             updated = pd.concat([existing, new_issue], ignore_index=True)
         else:
             updated = new_issue
@@ -26,7 +30,7 @@ def save_issue(issue: IssueCreate) -> bool:
 
 def get_all_issues(password: str) -> IssuesListResponse | None:
     from app.config import ADMIN_PASSWORD
-    if password != ADMIN_PASSWORD:
+    if not ADMIN_PASSWORD or password != ADMIN_PASSWORD:
         return None
 
     if not os.path.exists(ISSUES_FILE):
@@ -88,7 +92,7 @@ def get_all_issues(password: str) -> IssuesListResponse | None:
 
 def resolve_issue(issue_id: int, password: str) -> bool:
     from app.config import ADMIN_PASSWORD
-    if password != ADMIN_PASSWORD:
+    if not ADMIN_PASSWORD or password != ADMIN_PASSWORD:
         return False
 
     if not os.path.exists(ISSUES_FILE):

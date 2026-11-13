@@ -4,7 +4,7 @@ import glob
 import sqlite3
 import re
 
-FOLDER_1 = 'Rent_Roll_With_Lease_Charges'
+FOLDER_1 = 'Rent_Roll_with_Lease_Charges'
 FOLDER_2 = 'Unit_Availability'
 
 def extract_clean_id(address_string):

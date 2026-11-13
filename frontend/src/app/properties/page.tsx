@@ -1,220 +1,208 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getPropertiesOverview } from "@/lib/api";
-import type { PropertiesData } from "@/lib/types";
-import PageHeader from "@/components/layout/PageHeader";
+import { useMemo, useState } from "react";
+import { getDashboard, getPropertiesOverview } from "@/lib/api";
+import { download, toCsv } from "@/lib/csv";
+import { int, longDate, money, moneyShort, pct } from "@/lib/format";
+import type { DashboardData, PropertiesData, Property } from "@/lib/types";
+import { openProperty } from "@/lib/ui";
+import { useLoad } from "@/hooks/useClient";
+import Icon from "@/components/ui/Icon";
+import Stat from "@/components/ui/Stat";
+import { LoadingPage, Unreachable } from "@/components/ui/State";
 
-const CHARGE_CODES: Record<string, [string, string][]> = {
-  "Revenue Charges": [
-    ["RENT", "Standard monthly rent charge for the unit"],
-    ["RENTAFF", "Affordable housing rent - reduced rate for income-qualified residents"],
-    ["RENTRETL", "Retail unit rent - charged for commercial/retail spaces"],
-    ["RNTPROF", "Professional or corporate rent rate"],
-    ["RENTHAP", "Housing assistance program rent - subsidized rent rate"],
-    ["MTM", "Month-to-month premium - extra charge for residents on a month-to-month lease"],
-  ],
-  "Amenity & Unit Charges": [
-    ["AMENITY", "Monthly amenity fee for access to shared building amenities"],
-    ["PARKING", "Monthly parking space charge"],
-    ["GARAGE", "Monthly garage unit charge"],
-    ["STORAGE", "Monthly storage unit charge"],
-    ["BIKE", "Monthly bike storage charge"],
-    ["W/D", "Washer/dryer unit charge"],
-    ["HOMEPCKG", "Home package bundle - includes multiple amenities or services"],
-  ],
-  "Utility & Fee Charges": [
-    ["PETFEEM", "Monthly pet fee for residents with pets"],
-    ["PETFEE", "One-time or alternative pet fee"],
-    ["TRASH", "Monthly trash/waste removal fee"],
-    ["WATER", "Monthly water utility charge"],
-    ["UTILCOM", "Common area utility charge"],
-    ["SDFEE", "Same-day or service delivery fee"],
-    ["SALESTX", "Sales tax applied to applicable charges"],
-    ["CAMEST", "Common area maintenance estimate charge"],
-    ["CAMINSR", "Common area maintenance insurance charge"],
-    ["RETXEST", "Real estate tax estimate charge passed through to resident"],
-  ],
-  "Subsidies & Credits": [
-    ["SUBSIDY", "Government or program subsidy applied to resident account"],
-    ["SEC8CRD", "Section 8 housing voucher credit - government housing assistance"],
-  ],
-  "Concessions (Negative Charges)": [
-    ["CONRENT", "Rent concession - discount applied to monthly rent"],
-    ["CONPARK", "Parking concession - free or discounted parking offered as incentive"],
-    ["CONGAR", "Garage concession - free or discounted garage unit"],
-    ["CONSTOR", "Storage concession - free or discounted storage unit"],
-    ["CONPETM", "Pet fee concession - waived or reduced pet fee"],
-    ["CONAMEN", "Amenity concession - waived or discounted amenity fee"],
-    ["CONEMP", "Employee concession - discounted rent for property staff living on-site"],
-  ],
-};
+type Key = "name" | "units" | "occupancy" | "vacant" | "on_notice" | "avg_rent" | "net_charges" | "balance_owed" | "expiring" | "applicants";
+const COLUMNS: { key: Key; label: string; title?: string }[] = [
+  { key: "name", label: "Property" },
+  { key: "units", label: "Units" },
+  { key: "occupancy", label: "Occupied" },
+  { key: "vacant", label: "Vacant" },
+  { key: "on_notice", label: "On notice" },
+  { key: "avg_rent", label: "Average rent" },
+  { key: "net_charges", label: "Billed a month", title: "Net scheduled charges" },
+  { key: "balance_owed", label: "Owed", title: "Balances residents owe" },
+  { key: "expiring", label: "Leases ending", title: "Within 90 days of the report" },
+  { key: "applicants", label: "Applicants" },
+];
 
-const CATEGORY_COLORS: Record<string, string> = {
-  "Revenue Charges": "var(--cyan-deep)",
-  "Amenity & Unit Charges": "var(--magenta)",
-  "Utility & Fee Charges": "var(--orange)",
-  "Subsidies & Credits": "var(--lime)",
-  "Concessions (Negative Charges)": "var(--rose)",
-};
+const missing = <span className="mute" title="This property's rent roll lists totals only">n/a</span>;
 
-export default function PropertiesPage() {
-  const [data, setData] = useState<PropertiesData | null>(null);
-  const [loading, setLoading] = useState(true);
+function Properties({ data, dashboard }: { data: PropertiesData; dashboard: DashboardData }) {
+  const [sort, setSort] = useState<{ key: Key; dir: 1 | -1 }>({ key: "units", dir: -1 });
+  const [filter, setFilter] = useState("");
+  const [ledgers, setLedgers] = useState(false);
+  const k = data.kpis;
 
-  useEffect(() => {
-    getPropertiesOverview()
-      .then(setData)
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) return <div className="p-8 text-[var(--muted)]">Loading...</div>;
-  if (!data) return <div className="p-8" style={{ color: "var(--rose)" }}>Failed to load data.</div>;
-
-  const { metrics, properties_table, charge_codes_table, deposits_table } = data;
-
-  const metricCards = [
-    { label: "Total Properties", value: Math.round(metrics.total_props), color: "var(--cyan-deep)" },
-    { label: "Total Units", value: Math.round(metrics.total_units), color: "var(--magenta)" },
-    { label: "Avg Occupancy", value: `${metrics.avg_occ}%`, color: "var(--lime)" },
-    { label: "Total Vacant", value: Math.round(metrics.total_vacant), color: "var(--rose)" },
-    { label: "Future Applicants", value: Math.round(metrics.total_future), color: "var(--orange)" },
-    { label: "Security Deposits", value: `$${Math.round(metrics.total_deposits).toLocaleString()}`, color: "var(--blue)" },
-  ];
+  const rows = useMemo(() => {
+    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+    const value = (p: Property) => p[sort.key];
+    return data.properties
+      .filter((p) => words.every((w) => p.name.toLowerCase().includes(w) || p.ledgers.some((id) => id.toLowerCase().includes(w))))
+      .sort((a, b) => {
+        const x = value(a);
+        const y = value(b);
+        if (x === null) return 1; // not reported sorts last, whichever way
+        if (y === null) return -1;
+        return (typeof x === "string" ? x.localeCompare(String(y)) : Number(x) - Number(y)) * sort.dir;
+      });
+  }, [data, sort, filter]);
 
   return (
-    <div className="p-8 w-full">
-      <PageHeader label="PORTFOLIO" title="Property Overview" subtitle="A live summary of all your properties pulled directly from the database." color="var(--magenta)" />
-
-      {/* Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-        {metricCards.map((m) => (
-          <div key={m.label} className="bg-white border border-[var(--border)] rounded-xl px-4 py-4 text-center shadow-sm hover:shadow-md transition-shadow">
-            <div className="text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase mb-1">{m.label}</div>
-            <div className="text-xl font-extrabold" style={{ color: m.color }}>{m.value}</div>
-          </div>
-        ))}
-      </div>
-
-      <hr className="border-[var(--border)] mb-8" />
-
-      {/* All Properties Table */}
-      <h2 className="text-xl font-extrabold mb-1 text-[var(--foreground)]">All Properties</h2>
-      <p className="text-[13px] text-[var(--muted)] mb-4">Sorted by occupancy. Grouped by property name across buildings.</p>
-      <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm mb-8">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface)]">
-                {["Property", "Total Units", "Occupied", "Vacant (Rented)", "Vacant (Unrented)", "Available", "Occupancy %", "Leased %", "Trend %"].map((h) => (
-                  <th key={h} className="px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase whitespace-nowrap">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {properties_table.map((row, i) => (
-                <tr key={i} className="border-b border-[var(--border-light)] hover:bg-[var(--surface)] transition-colors">
-                  <td className="px-4 py-2 text-[13px] font-medium text-[var(--foreground)]">{String(row.Property_Name)}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">{String(row.Total_Units)}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">{String(row.Occupied)}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">{String(row.Vacant_Rented)}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">{String(row.Vacant_Unrented)}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">{String(row.Available_Units)}</td>
-                  <td className="px-4 py-2 text-[13px] font-semibold" style={{ color: "var(--cyan-deep)" }}>{String(row.Occupancy_Pct)}%</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">{String(row.Leased_Pct)}%</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">{String(row.Trend_Pct)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <>
+      <div className="section-head" style={{ alignItems: "center" }}>
+        <div>
+          <h1 className="t-page">Properties</h1>
+          <p>One row per property, added up from its ledgers&apos; unit counts. Select a row for its details. As of {longDate(data.as_of)}.</p>
         </div>
-      </div>
-
-      <hr className="border-[var(--border)] mb-8" />
-
-      {/* Revenue by Charge Code */}
-      <h2 className="text-xl font-extrabold mb-1 text-[var(--foreground)]">Revenue by Charge Code</h2>
-      <p className="text-[13px] text-[var(--muted)] mb-4">Total revenue collected per charge type across all properties.</p>
-      <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm mb-8">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface)]">
-                <th className="px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">Charge Code</th>
-                <th className="px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">Total Revenue ($)</th>
-                <th className="px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">Properties</th>
-              </tr>
-            </thead>
-            <tbody>
-              {charge_codes_table.map((row, i) => (
-                <tr key={i} className="border-b border-[var(--border-light)] hover:bg-[var(--surface)] transition-colors">
-                  <td className="px-4 py-2 text-[13px] font-mono font-bold text-[var(--foreground)]">{String(row.Charge_Code)}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">${Number(row.Total_Revenue).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">{String(row.Properties)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <hr className="border-[var(--border)] mb-8" />
-
-      {/* Security Deposits */}
-      <h2 className="text-xl font-extrabold mb-1 text-[var(--foreground)]">Security Deposits by Property</h2>
-      <p className="text-[13px] text-[var(--muted)] mb-4">Total security deposits held per property for current and notice residents.</p>
-      <div className="bg-white border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm mb-8">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface)]">
-                <th className="px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">Property</th>
-                <th className="px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">Security Deposit ($)</th>
-                <th className="px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">Other Deposits ($)</th>
-                <th className="px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">Total Deposits ($)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {deposits_table.map((row, i) => (
-                <tr key={i} className="border-b border-[var(--border-light)] hover:bg-[var(--surface)] transition-colors">
-                  <td className="px-4 py-2 text-[13px] font-medium text-[var(--foreground)]">{String(row.Property_Name)}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">${Number(row.Total_Security_Deposit).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                  <td className="px-4 py-2 text-[13px] text-[var(--muted)]">${Number(row.Total_Other_Deposits).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                  <td className="px-4 py-2 text-[13px] font-semibold" style={{ color: "var(--cyan-deep)" }}>${Number(row.Total_Deposits).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <hr className="border-[var(--border)] mb-8" />
-
-      {/* Charge Code Reference */}
-      <h2 className="text-xl font-extrabold mb-1 text-[var(--foreground)]">Charge Code Reference</h2>
-      <p className="text-[13px] text-[var(--muted)] mb-6">Definitions for all charge codes used across properties.</p>
-      {Object.entries(CHARGE_CODES).map(([category, codes]) => (
-        <div key={category} className="mb-6">
-          <div
-            className="text-[11px] font-bold tracking-[0.12em] uppercase mb-3"
-            style={{ color: CATEGORY_COLORS[category] || "var(--cyan-deep)" }}
+        <span className="row">
+          <label className="search" style={{ width: 240 }}>
+            <Icon name="search" size={14} />
+            <input className="input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a property or ledger" aria-label="Find a property or ledger" />
+          </label>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => download("properties.csv", toCsv(rows.map((p) => ({ Property: p.name, Ledgers: p.ledgers.join(" "), Units: p.units, Occupied_Pct: p.occupancy, Vacant: p.vacant, On_Notice: p.on_notice, Avg_Rent: p.avg_rent, Net_Charges: p.net_charges, Balance_Owed: p.balance_owed, Leases_Ending_90d: p.expiring, Applicants: p.applicants }))))}
           >
-            {category}
-          </div>
-          <div className="space-y-2">
-            {codes.map(([code, desc]) => (
-              <div
-                key={code}
-                className="bg-white border border-[var(--border)] rounded-xl px-4 py-3 flex items-center justify-between gap-4 hover:shadow-sm transition-shadow"
-              >
-                <span className="text-[13px] font-bold font-mono min-w-[100px] text-[var(--foreground)]">{code}</span>
-                <span className="text-[13px] text-[var(--muted)] flex-1">{desc}</span>
-              </div>
-            ))}
-          </div>
+            <Icon name="download" size={14} />
+            CSV
+          </button>
+        </span>
+      </div>
+
+      <div className="cells cells-4" style={{ marginBottom: 20 }}>
+        <Stat label="Properties" value={int(k.properties)} note={`${k.ledgers} ledgers in the source reports`} />
+        <Stat label="Units" value={int(k.units)} note={`${pct(k.occupancy)} occupied`} sql={dashboard.sources.units} />
+        <Stat label="Applicants" value={int(k.applicants)} note="Future residents in the pipeline" sql={dashboard.sources.applicants} />
+        <Stat label="Security deposits held" value={moneyShort(k.security_deposits)} note={money(k.security_deposits)} sql={dashboard.sources.security_deposits} />
+      </div>
+
+      <div className="panel" style={{ overflow: "hidden" }}>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                {COLUMNS.map((c) => {
+                  const active = sort.key === c.key;
+                  return (
+                    <th key={c.key} className={c.key === "name" || c.key === "occupancy" ? undefined : "r"} aria-sort={active ? (sort.dir === 1 ? "ascending" : "descending") : undefined} title={c.title}>
+                      <button type="button" onClick={() => setSort({ key: c.key, dir: active ? (sort.dir === 1 ? -1 : 1) : c.key === "name" ? 1 : -1 })}>
+                        {c.label}
+                        {active ? <Icon name={sort.dir === 1 ? "arrow-up" : "arrow-down"} size={12} /> : null}
+                      </button>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.slug} className="clickable" tabIndex={0} onClick={() => openProperty(p.slug)} onKeyDown={(e) => e.key === "Enter" && openProperty(p.slug)} aria-label={`${p.name}. Open details.`}>
+                  <td className="nowrap">
+                    <b style={{ fontWeight: 500 }}>{p.name}</b>
+                    <span className="sub mono">{p.ledgers.join(" ")}</span>
+                  </td>
+                  <td className="r">{int(p.units)}</td>
+                  <td>
+                    <div className={`inbar${p.occupancy < 90 ? " low" : ""}`}>
+                      <i>
+                        <b style={{ width: `${p.occupancy}%` }} />
+                      </i>
+                      <span>{pct(p.occupancy)}</span>
+                    </div>
+                  </td>
+                  <td className="r">
+                    {p.vacant}
+                    {p.vacant_rented ? <span className="sub">{p.vacant_rented} leased</span> : null}
+                  </td>
+                  <td className="r">{p.on_notice}</td>
+                  <td className="r">{p.avg_rent ? money(p.avg_rent) : missing}</td>
+                  <td className="r">{p.net_charges !== null ? money(p.net_charges) : missing}</td>
+                  <td className="r">{p.balance_owed !== null ? money(p.balance_owed) : missing}</td>
+                  <td className="r">{p.expiring !== null ? int(p.expiring) : missing}</td>
+                  <td className="r">{p.applicants || ""}</td>
+                </tr>
+              ))}
+            </tbody>
+            {rows.length === data.properties.length ? (
+              <tfoot>
+                <tr>
+                  <td>Portfolio</td>
+                  <td className="r">{int(k.units)}</td>
+                  <td>
+                    <div className="inbar">
+                      <i>
+                        <b style={{ width: `${k.occupancy}%` }} />
+                      </i>
+                      <span>{pct(k.occupancy)}</span>
+                    </div>
+                  </td>
+                  <td className="r">{int(k.vacant)}</td>
+                  <td className="r">{int(k.on_notice)}</td>
+                  <td className="r">{k.avg_rent ? money(k.avg_rent) : ""}</td>
+                  <td className="r">{money(dashboard.revenue.net)}</td>
+                  <td className="r">{money(dashboard.balances.total)}</td>
+                  <td className="r">{int(dashboard.expirations.count)}</td>
+                  <td className="r">{int(k.applicants)}</td>
+                </tr>
+              </tfoot>
+            ) : null}
+          </table>
         </div>
-      ))}
-    </div>
+        {rows.length === 0 ? <div className="empty">No property or ledger matches &ldquo;{filter}&rdquo;.</div> : null}
+      </div>
+      <p className="t-small mute" style={{ marginTop: 10 }}>
+        &ldquo;n/a&rdquo; marks a property whose rent roll lists totals only, so its charges, balances and lease dates are not in the source reports.
+      </p>
+
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2 className="t-h2">The ledgers behind them</h2>
+            <p>Each source report covers one ledger. Some hold no units at all. These are the raw figures from the unit availability report.</p>
+          </div>
+          <button type="button" className="btn" aria-expanded={ledgers} onClick={() => setLedgers((v) => !v)}>
+            {ledgers ? "Hide the ledgers" : `Show all ${data.ledgers.length} ledgers`}
+            <Icon name={ledgers ? "chevron-up" : "chevron-down"} size={14} />
+          </button>
+        </div>
+        {ledgers ? (
+          <div className="panel table-wrap">
+            <table className="table table-compact">
+              <thead>
+                <tr>
+                  <th>Ledger</th>
+                  <th>Property</th>
+                  <th className="r">Units</th>
+                  <th className="r">Occupied</th>
+                  <th className="r">Occupancy</th>
+                  <th className="r">Average rent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.ledgers.map((l) => (
+                  <tr key={l.id}>
+                    <td className="mono">{l.id}</td>
+                    <td>{l.property}</td>
+                    <td className="r">{int(l.units)}</td>
+                    <td className="r">{int(l.occupied)}</td>
+                    <td className="r">{l.units ? pct(l.occupancy) : ""}</td>
+                    <td className="r">{l.avg_rent ? money(l.avg_rent) : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
+    </>
   );
+}
+
+export default function PropertiesPage() {
+  const data = useLoad(getPropertiesOverview);
+  const dashboard = useLoad(getDashboard);
+  if (data === undefined || dashboard === undefined) return <LoadingPage rows={2} />;
+  if (!data || !dashboard) return <Unreachable what="The property list" />;
+  return <Properties data={data} dashboard={dashboard} />;
 }

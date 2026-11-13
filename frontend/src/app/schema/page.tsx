@@ -1,115 +1,208 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getSchema } from "@/lib/api";
-import type { SchemaData } from "@/lib/types";
-import PageHeader from "@/components/layout/PageHeader";
+import { Fragment, useEffect, useState } from "react";
+import { getPipeline, getSchema } from "@/lib/api";
+import { int, plural } from "@/lib/format";
+import { useStore } from "@/lib/store";
+import type { PipelineData, SchemaData, SchemaTable } from "@/lib/types";
+import { schemaView } from "@/lib/ui";
+import { useLoad } from "@/hooks/useClient";
+import ColumnProfile from "@/components/schema/ColumnProfile";
+import Diagram from "@/components/schema/Diagram";
+import Icon from "@/components/ui/Icon";
+import ResultTable from "@/components/ui/ResultTable";
+import RunnableQuery from "@/components/ui/RunnableQuery";
+import { LoadingPage, Unreachable } from "@/components/ui/State";
 
-const TAB_COLORS = ["var(--cyan-deep)", "var(--magenta)", "var(--lime)", "var(--orange)"];
+type Tab = "columns" | "rows" | "query";
+const SOURCES = { rent_roll: "From the rent roll reports", availability: "From the unit availability reports" };
 
-export default function SchemaPage() {
-  const [data, setData] = useState<SchemaData | null>(null);
-  const [activeTab, setActiveTab] = useState(0);
-  const [loading, setLoading] = useState(true);
+function Schema({ schema, pipeline }: { schema: SchemaData; pipeline: PipelineData | null | undefined }) {
+  const view = useStore(schemaView);
+  const [filter, setFilter] = useState("");
 
+  const table = schema.tables.find((t) => t.name === view?.table) ?? schema.tables[0];
+  const tab: Tab = view?.tab ?? "columns";
+  const open = view?.column ?? null;
+  const key = schema.relations[0]?.on;
+  const hub = schema.relations[0]?.to;
+  const source = pipeline?.tables.find((t) => t.name === table.name)?.source;
+
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const matching = (t: SchemaTable) => t.fields.filter((f) => words.every((w) => f.name.toLowerCase().includes(w) || f.note.toLowerCase().includes(w) || f.type.toLowerCase() === w));
+  const fields = words.length ? matching(table) : table.fields;
+  const matches = words.length ? Object.fromEntries(schema.tables.map((t) => [t.name, matching(t).length])) : null;
+  const elsewhere = matches ? schema.tables.filter((t) => t.name !== table.name && matches[t.name] > 0) : [];
+
+  // A column chosen from the search may be far down the page: bring it into view.
   useEffect(() => {
-    getSchema()
-      .then(setData)
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+    if (!open) return;
+    const row = document.getElementById(`col-${table.name}-${open}`);
+    if (!row) return;
+    const box = row.getBoundingClientRect();
+    if (box.top < 72 || box.bottom > window.innerHeight - 160) row.scrollIntoView({ block: "center" });
+  }, [table.name, open]);
 
-  if (loading) return <div className="p-8 text-[var(--muted)]">Loading...</div>;
-  if (!data) return <div className="p-8" style={{ color: "var(--rose)" }}>Failed to load schema.</div>;
-
-  const table = data.tables[activeTab];
-  const activeColor = TAB_COLORS[activeTab % TAB_COLORS.length];
+  const show = (next: Tab) => schemaView.set({ table: table.name, tab: next });
+  const toggle = (column: string) => schemaView.set({ table: table.name, tab: "columns", column: open === column ? undefined : column });
 
   return (
-    <div className="p-8 w-full">
-      <PageHeader
-        label="DATABASE"
-        title="Database Schema"
-        subtitle="Four SQLite tables power the Property Management AI Assistant. Every question you ask is translated into a query against one or more of these tables."
-        color="var(--lime)"
-      />
-
-      {/* Stats bar */}
-      <div className="flex gap-4 mb-9 flex-wrap">
-        {[
-          { value: data.stats.tables, label: "TABLES", color: "var(--cyan-deep)" },
-          { value: data.stats.total_columns, label: "TOTAL COLUMNS", color: "var(--magenta)" },
-          { value: data.stats.properties, label: "PROPERTIES", color: "var(--lime)" },
-          { value: data.stats.engine, label: "DATABASE ENGINE", color: "var(--orange)" },
-        ].map((s) => (
-          <div key={s.label} className="flex-1 min-w-[120px] bg-white border border-[var(--border)] rounded-xl px-6 py-4 text-center shadow-sm">
-            <div className="text-2xl font-extrabold mb-1" style={{ color: s.color }}>{s.value}</div>
-            <div className="text-[11px] font-bold tracking-wider text-[var(--muted)] uppercase">{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Tab buttons */}
-      <div className="flex gap-2 border-b border-[var(--border)] mb-6 flex-wrap">
-        {data.tables.map((t, i) => (
-          <button
-            key={t.name}
-            onClick={() => setActiveTab(i)}
-            className={`px-5 py-2.5 text-xs font-bold tracking-wider uppercase rounded-t-lg transition-all
-              ${activeTab === i
-                ? "text-white shadow-md"
-                : "text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface)]"
-              }`}
-            style={activeTab === i ? { background: TAB_COLORS[i % TAB_COLORS.length] } : undefined}
-          >
-            {t.name}
-          </button>
-        ))}
-      </div>
-
-      {/* Active table */}
-      <div>
-        <div
-          className="text-[11px] font-bold tracking-[0.12em] uppercase mb-2"
-          style={{ color: activeColor }}
-        >
-          {table.label}
+    <>
+      <div className="section-head" style={{ alignItems: "center" }}>
+        <div>
+          <h1 className="t-page">Schema</h1>
+          <p>
+            {schema.stats.tables} tables, {schema.stats.total_columns} columns and {int(schema.stats.total_rows)} rows in one {schema.stats.engine} file.
+            {hub && key ? (
+              <>
+                {" "}
+                The other {schema.stats.tables - 1} join to <span className="mono">{hub}</span> on <span className="mono">{key}</span>, the ledger&apos;s short code.
+              </>
+            ) : null}
+          </p>
         </div>
-        <h2 className="text-xl font-extrabold tracking-tight text-[var(--foreground)] mb-2 uppercase">{table.name}</h2>
-        <p className="text-sm text-[var(--muted)] leading-relaxed mb-6">{table.description}</p>
+        <label className="search" style={{ width: 260 }}>
+          <Icon name="search" size={14} />
+          <input className="input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a column in any table" aria-label="Find a column in any table" />
+        </label>
+      </div>
 
-        <div className="space-y-2.5 mb-8">
-          {table.fields.map((field) => (
-            <div
-              key={field.name}
-              className="bg-white border border-[var(--border)] rounded-xl px-4 py-3 flex items-center justify-between gap-4 hover:shadow-sm transition-shadow"
-            >
-              <div>
-                <div className="text-[13px] font-bold font-mono text-[var(--foreground)]">{field.name}</div>
-                <div className="text-[11px] text-[var(--muted)] mt-0.5">{field.note}</div>
+      <div className="panel">
+        <div className="panel-body">
+          <Diagram schema={schema} active={table.name} matches={matches} onPick={(name) => schemaView.set({ table: name, tab })} />
+        </div>
+      </div>
+
+      <div className="panel" style={{ marginTop: 16, overflow: "hidden" }}>
+        <div style={{ padding: "16px 16px 4px" }}>
+          <div className="row-between wrap">
+            <h2 className="t-h2 mono">{table.name}</h2>
+            {source ? <span className="t-meta">{SOURCES[source]}</span> : null}
+          </div>
+          <p className="dim" style={{ marginTop: 6, maxWidth: "84ch" }}>
+            {table.description}
+          </p>
+        </div>
+        <div className="tabs" role="tablist" aria-label={`Views of ${table.name}`} style={{ padding: "0 4px" }}>
+          <button type="button" role="tab" aria-selected={tab === "columns"} onClick={() => show("columns")}>
+            Columns <span className="mute num">{words.length ? `${fields.length} of ${table.fields.length}` : table.fields.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "rows"} onClick={() => show("rows")}>
+            First rows
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "query"} onClick={() => show("query")}>
+            Example query
+          </button>
+        </div>
+
+        {tab === "columns" ? (
+          <>
+            <div className="table-wrap">
+              <table className="table columns">
+                <thead>
+                  <tr>
+                    <th>Column</th>
+                    <th>Type</th>
+                    <th>What it holds</th>
+                    <th>Example</th>
+                    <th aria-label="Profile" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {fields.map((f) => {
+                    const isOpen = open === f.name;
+                    const values = table.preview.map((r) => r[f.name]).filter((v) => v !== null && v !== undefined && v !== "");
+                    const example = values.find((v) => v !== 0) ?? values[0]; // a zero says less about a column than any other value
+                    return (
+                      <Fragment key={f.name}>
+                        <tr id={`col-${table.name}-${f.name}`} className="clickable" data-active={isOpen} onClick={() => toggle(f.name)}>
+                          <td className="nowrap">
+                            <button
+                              type="button"
+                              className="mono"
+                              style={{ fontWeight: 500 }}
+                              aria-expanded={isOpen}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggle(f.name);
+                              }}
+                            >
+                              {f.name}
+                            </button>
+                            {f.name === key ? (
+                              <span className="tag tag-blue" style={{ marginLeft: 8 }}>
+                                Join key
+                              </span>
+                            ) : null}
+                          </td>
+                          <td>
+                            <span className="tag tag-line mono">{f.type}</span>
+                          </td>
+                          <td className="dim">{f.note}</td>
+                          <td className="mono mute example">{example === undefined ? "" : String(example)}</td>
+                          <td className="r mute">
+                            <Icon name={isOpen ? "chevron-up" : "chevron-down"} size={14} />
+                          </td>
+                        </tr>
+                        {isOpen ? (
+                          <tr className="profile-row">
+                            <td colSpan={5}>
+                              <ColumnProfile table={table.name} field={f} />
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {fields.length === 0 ? (
+              <div className="empty">
+                No column in <span className="mono">{table.name}</span> matches &ldquo;{filter}&rdquo;.
+                {elsewhere.length ? (
+                  <span className="row wrap" style={{ justifyContent: "center", marginTop: 10 }}>
+                    {elsewhere.map((t) => (
+                      <button key={t.name} type="button" className="btn btn-sm" onClick={() => schemaView.set({ table: t.name })}>
+                        {plural(matches?.[t.name] ?? 0, "match", "matches")} in <span className="mono">{t.name}</span>
+                      </button>
+                    ))}
+                  </span>
+                ) : null}
               </div>
-              <span
-                className="text-[11px] font-bold rounded px-2 py-0.5 whitespace-nowrap"
-                style={{
-                  color: activeColor,
-                  background: `color-mix(in srgb, ${activeColor} 10%, transparent)`,
-                }}
-              >
-                {field.type}
+            ) : (
+              <div className="panel-foot">
+                <span>Select a column to count what it holds.</span>
+              </div>
+            )}
+          </>
+        ) : null}
+
+        {tab === "rows" ? (
+          <>
+            <ResultTable rows={table.preview} compact />
+            <div className="panel-foot">
+              <span>
+                The first {table.preview.length} of {int(table.rows)} rows, as stored. An empty cell is NULL.
               </span>
             </div>
-          ))}
-        </div>
+          </>
+        ) : null}
 
-        <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden shadow-sm">
-          <div className="px-4 py-2 border-b border-slate-700">
-            <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Example Query</span>
+        {tab === "query" ? (
+          <div className="panel-body">
+            <RunnableQuery key={table.name} sql={table.example_query} label="A query this table is good for" />
           </div>
-          <pre className="px-4 py-3 text-[13px] text-cyan-300 font-mono whitespace-pre-wrap overflow-x-auto">
-            {table.example_query}
-          </pre>
-        </div>
+        ) : null}
       </div>
-    </div>
+    </>
   );
+}
+
+export default function SchemaPage() {
+  const schema = useLoad(getSchema);
+  const pipeline = useLoad(getPipeline);
+  if (schema === undefined) return <LoadingPage rows={2} />;
+  if (!schema) return <Unreachable what="The schema" />;
+  return <Schema schema={schema} pipeline={pipeline} />;
 }

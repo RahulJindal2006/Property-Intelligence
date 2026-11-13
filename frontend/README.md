@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Property Intelligence: interface
 
-## Getting Started
+The Next.js 16 app for Property Intelligence. It talks to the FastAPI service in `../backend` and has no data of its own.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the backend first (`uvicorn app.main:app --port 8000` in `../backend`). Requests to `/api/*` are passed through to it. Set `BACKEND_URL` before building if the API is somewhere other than `http://localhost:8000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where things are
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | What it holds |
+|---|---|
+| `src/app/` | One folder per page: overview (`page.tsx`), `chat`, `dashboard`, `properties`, `schema`, `how-it-works`, `about`, `issues` |
+| `src/styles/` | The design system, one file per layer: `tokens` (every colour, both themes), `base`, `shell`, `ui`, `charts`, `pages` |
+| `src/components/shell/` | The frame around every page: sidebar, top bar, search palette, property panel, theme switch |
+| `src/components/ui/` | Shared pieces: icons, headline figure, SQL block, result table, popover |
+| `src/components/charts/` | The unit skyline, bar list, tooltip and the hatched fills |
+| `src/components/ask/` | The question box, an answer and its steps, the question library, the report dialog |
+| `src/components/dashboard/` | One file per dashboard panel |
+| `src/components/schema/`, `src/components/how/` | The table diagram and column profile; the report viewer and guard runner |
+| `src/lib/` | API calls, types, formatting, and the small stores that pages share |
+| `src/fonts/` | Geist and Geist Mono, bundled so nothing loads from a font service |
 
-## Learn More
+## How colour is used
 
-To learn more about Next.js, take a look at the following resources:
+The interface is neutral. Blue marks what you can act on or have selected. Green, red and grey are kept for data and always mean occupied, vacant and not reported. Hatching means a unit is about to change hands. The chart colours were checked for colour-blind separation on both the light and the dark surface.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Checks
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run build
+```
