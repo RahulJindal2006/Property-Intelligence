@@ -8,11 +8,11 @@ A full-stack AI platform that transforms raw Excel rent roll files into a struct
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite)
 ![LangChain](https://img.shields.io/badge/LangChain-Enabled-1C3C3C)
 
-![The overview: a question box beside a worked example with its SQL and result](docs/overview.png)
+![The overview: a question box, four figures, and every unit drawn as a square](docs/overview.png)
 
 | The dashboard | One report, before and after cleaning |
 |---|---|
-| ![The dashboard in the dark theme](docs/dashboard.png) | ![A slice of a real report beside the rows it becomes](docs/how-it-works.png) |
+| ![The dashboard in the dark theme](docs/dashboard.png) | ![A slice of a real report, with what happens to each of its rows](docs/how-it-works.png) |
 
 ## Overview
 
@@ -25,11 +25,11 @@ In a previous software engineering role, I was regularly handed raw Excel rent r
 - **Natural Language SQL** - Ask questions in plain English. The AI translates your words into SQL queries and returns human-readable answers.
 - **Every step shown** - An answer arrives one step at a time: how the question was read, the SQL that was written, the rows it returned, then the summary. The result can be viewed as a chart or a table and saved as CSV.
 - **SQL console** - Write a `SELECT` yourself and run it against the same database, through the same guards.
-- **Dashboards that reconcile** - Occupancy, scheduled charges, lease expirations and balances, all counted from unit totals and measured from the report date, so the dashboard and the chat give the same numbers. Every headline figure has a button that shows the query behind it and runs it.
+- **Dashboards that reconcile** - Occupancy, scheduled charges, lease expirations and balances, one view at a time, all counted from unit totals and measured from the report date, so the dashboard and the chat give the same numbers. Every headline figure has a button that shows the query behind it and runs it.
 - **Property drill-down** - Select any property, anywhere, for its units, ledgers, charges, lease dates and balances. The dashboard can be focused on one property.
 - **SQL Safety Layer** - Generated queries run on a read-only database connection. Anything that is not a single `SELECT` is refused before it runs, a query is stopped after 3 seconds, and a result is cut at 5,000 rows.
 - **Schema explorer** - The four tables and how they join, with a live profile of any column: how full it is, how varied, its range and its most common values.
-- **How it works** - A real slice of one report beside the rows it becomes, and the guards run live against the service.
+- **How it works** - A real slice of one report and the rows it becomes, the steps behind an answer, and the guards run live against the service.
 - **Search from anywhere** - `Ctrl K` or `/` finds a page, a property, a question, a table or a column.
 - **Issue Reporting** - Built-in feedback system to report incorrect AI responses with severity levels.
 - **Conversation Context** - The chat maintains a rolling 3-message history for contextual follow-up questions.

@@ -66,13 +66,12 @@ export default function Guards() {
   const held = done.filter((o) => o.held).length;
 
   return (
-    <div className="panel" style={{ overflow: "hidden" }}>
-      <div className="panel-head">
-        <div>
-          <h3>Try the guards</h3>
-          <p aria-live="polite">{done.length ? `${held} of ${done.length} behaved as claimed` : `${GUARDS.length} statements, sent to the running service`}</p>
-        </div>
-        <button type="button" className="btn btn-primary btn-sm" onClick={runAll} disabled={busy}>
+    <div className="view">
+      <div className="view-head">
+        <p className="view-lede" aria-live="polite">
+          <span>{done.length ? <><b>{held} of {done.length}</b> behaved as claimed</> : <><b>{GUARDS.length} statements</b> to send to the running service. Each should be let through, or stopped.</>}</span>
+        </p>
+        <button type="button" className="btn btn-primary" onClick={runAll} disabled={busy}>
           <Icon name="play" size={12} />
           {busy ? "Running" : done.length ? "Run them again" : "Run all"}
         </button>

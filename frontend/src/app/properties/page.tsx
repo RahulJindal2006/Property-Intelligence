@@ -3,26 +3,23 @@
 import { useMemo, useState } from "react";
 import { getDashboard, getPropertiesOverview } from "@/lib/api";
 import { download, toCsv } from "@/lib/csv";
-import { int, longDate, money, moneyShort, pct } from "@/lib/format";
+import { int, money, pct } from "@/lib/format";
 import type { DashboardData, PropertiesData, Property } from "@/lib/types";
 import { openProperty } from "@/lib/ui";
 import { useLoad } from "@/hooks/useClient";
 import Icon from "@/components/ui/Icon";
-import Stat from "@/components/ui/Stat";
 import { LoadingPage, Unreachable } from "@/components/ui/State";
 
-type Key = "name" | "units" | "occupancy" | "vacant" | "on_notice" | "avg_rent" | "net_charges" | "balance_owed" | "expiring" | "applicants";
-const COLUMNS: { key: Key; label: string; title?: string }[] = [
+// Six columns, enough to compare the properties at a glance. Everything else about one is a click away,
+// in its side panel, and all of it is in the CSV.
+type Key = "name" | "units" | "occupancy" | "vacant" | "avg_rent" | "net_charges";
+const COLUMNS: { key: Key; label: string; title?: string; wide?: boolean }[] = [
   { key: "name", label: "Property" },
   { key: "units", label: "Units" },
   { key: "occupancy", label: "Occupied" },
-  { key: "vacant", label: "Vacant" },
-  { key: "on_notice", label: "On notice" },
-  { key: "avg_rent", label: "Average rent" },
-  { key: "net_charges", label: "Billed a month", title: "Net scheduled charges" },
-  { key: "balance_owed", label: "Owed", title: "Balances residents owe" },
-  { key: "expiring", label: "Leases ending", title: "Within 90 days of the report" },
-  { key: "applicants", label: "Applicants" },
+  { key: "vacant", label: "Vacant", wide: true }, // left out on a phone, where three columns are enough
+  { key: "avg_rent", label: "Average rent", wide: true },
+  { key: "net_charges", label: "Billed a month", title: "Net scheduled charges", wide: true },
 ];
 
 const missing = <span className="mute" title="This property's rent roll lists totals only">n/a</span>;
@@ -49,13 +46,13 @@ function Properties({ data, dashboard }: { data: PropertiesData; dashboard: Dash
 
   return (
     <>
-      <div className="section-head" style={{ alignItems: "center" }}>
+      <div className="page-head">
         <div>
           <h1 className="t-page">Properties</h1>
-          <p>One row per property, added up from its ledgers&apos; unit counts. Select a row for its details. As of {longDate(data.as_of)}.</p>
+          <p>Select one to open it.</p>
         </div>
         <span className="row">
-          <label className="search" style={{ width: 240 }}>
+          <label className="search">
             <Icon name="search" size={14} />
             <input className="input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a property or ledger" aria-label="Find a property or ledger" />
           </label>
@@ -70,22 +67,15 @@ function Properties({ data, dashboard }: { data: PropertiesData; dashboard: Dash
         </span>
       </div>
 
-      <div className="cells cells-4" style={{ marginBottom: 20 }}>
-        <Stat label="Properties" value={int(k.properties)} note={`${k.ledgers} ledgers in the source reports`} />
-        <Stat label="Units" value={int(k.units)} note={`${pct(k.occupancy)} occupied`} sql={dashboard.sources.units} />
-        <Stat label="Applicants" value={int(k.applicants)} note="Future residents in the pipeline" sql={dashboard.sources.applicants} />
-        <Stat label="Security deposits held" value={moneyShort(k.security_deposits)} note={money(k.security_deposits)} sql={dashboard.sources.security_deposits} />
-      </div>
-
-      <div className="panel" style={{ overflow: "hidden" }}>
+      <div>
         <div className="table-wrap">
-          <table className="table">
+          <table className="table roomy">
             <thead>
               <tr>
                 {COLUMNS.map((c) => {
                   const active = sort.key === c.key;
                   return (
-                    <th key={c.key} className={c.key === "name" || c.key === "occupancy" ? undefined : "r"} aria-sort={active ? (sort.dir === 1 ? "ascending" : "descending") : undefined} title={c.title}>
+                    <th key={c.key} className={`${c.key === "name" || c.key === "occupancy" ? "" : "r"}${c.wide ? " tiny-hide" : ""}`} aria-sort={active ? (sort.dir === 1 ? "ascending" : "descending") : undefined} title={c.title}>
                       <button type="button" onClick={() => setSort({ key: c.key, dir: active ? (sort.dir === 1 ? -1 : 1) : c.key === "name" ? 1 : -1 })}>
                         {c.label}
                         {active ? <Icon name={sort.dir === 1 ? "arrow-up" : "arrow-down"} size={12} /> : null}
@@ -100,7 +90,6 @@ function Properties({ data, dashboard }: { data: PropertiesData; dashboard: Dash
                 <tr key={p.slug} className="clickable" tabIndex={0} onClick={() => openProperty(p.slug)} onKeyDown={(e) => e.key === "Enter" && openProperty(p.slug)} aria-label={`${p.name}. Open details.`}>
                   <td className="nowrap">
                     <b style={{ fontWeight: 500 }}>{p.name}</b>
-                    <span className="sub mono">{p.ledgers.join(" ")}</span>
                   </td>
                   <td className="r">{int(p.units)}</td>
                   <td>
@@ -111,16 +100,9 @@ function Properties({ data, dashboard }: { data: PropertiesData; dashboard: Dash
                       <span>{pct(p.occupancy)}</span>
                     </div>
                   </td>
-                  <td className="r">
-                    {p.vacant}
-                    {p.vacant_rented ? <span className="sub">{p.vacant_rented} leased</span> : null}
-                  </td>
-                  <td className="r">{p.on_notice}</td>
-                  <td className="r">{p.avg_rent ? money(p.avg_rent) : missing}</td>
-                  <td className="r">{p.net_charges !== null ? money(p.net_charges) : missing}</td>
-                  <td className="r">{p.balance_owed !== null ? money(p.balance_owed) : missing}</td>
-                  <td className="r">{p.expiring !== null ? int(p.expiring) : missing}</td>
-                  <td className="r">{p.applicants || ""}</td>
+                  <td className="r tiny-hide">{p.vacant}</td>
+                  <td className="r tiny-hide">{p.avg_rent ? money(p.avg_rent) : missing}</td>
+                  <td className="r tiny-hide">{p.net_charges !== null ? money(p.net_charges) : missing}</td>
                 </tr>
               ))}
             </tbody>
@@ -137,13 +119,9 @@ function Properties({ data, dashboard }: { data: PropertiesData; dashboard: Dash
                       <span>{pct(k.occupancy)}</span>
                     </div>
                   </td>
-                  <td className="r">{int(k.vacant)}</td>
-                  <td className="r">{int(k.on_notice)}</td>
-                  <td className="r">{k.avg_rent ? money(k.avg_rent) : ""}</td>
-                  <td className="r">{money(dashboard.revenue.net)}</td>
-                  <td className="r">{money(dashboard.balances.total)}</td>
-                  <td className="r">{int(dashboard.expirations.count)}</td>
-                  <td className="r">{int(k.applicants)}</td>
+                  <td className="r tiny-hide">{int(k.vacant)}</td>
+                  <td className="r tiny-hide">{k.avg_rent ? money(k.avg_rent) : ""}</td>
+                  <td className="r tiny-hide">{money(dashboard.revenue.net)}</td>
                 </tr>
               </tfoot>
             ) : null}
@@ -151,32 +129,26 @@ function Properties({ data, dashboard }: { data: PropertiesData; dashboard: Dash
         </div>
         {rows.length === 0 ? <div className="empty">No property or ledger matches &ldquo;{filter}&rdquo;.</div> : null}
       </div>
-      <p className="t-small mute" style={{ marginTop: 10 }}>
-        &ldquo;n/a&rdquo; marks a property whose rent roll lists totals only, so its charges, balances and lease dates are not in the source reports.
-      </p>
+      <div className="row-between wrap" style={{ marginTop: 20 }}>
+        <p className="t-small mute">{rows.some((p) => p.net_charges === null) ? "n/a: that property's rent roll lists totals only." : ""}</p>
+        <button type="button" className="btn btn-sm" aria-expanded={ledgers} onClick={() => setLedgers((v) => !v)}>
+          {ledgers ? "Hide the ledgers" : `Show the ${data.ledgers.length} ledgers behind them`}
+          <Icon name={ledgers ? "chevron-up" : "chevron-down"} size={14} />
+        </button>
+      </div>
 
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <h2 className="t-h2">The ledgers behind them</h2>
-            <p>Each source report covers one ledger. Some hold no units at all. These are the raw figures from the unit availability report.</p>
-          </div>
-          <button type="button" className="btn" aria-expanded={ledgers} onClick={() => setLedgers((v) => !v)}>
-            {ledgers ? "Hide the ledgers" : `Show all ${data.ledgers.length} ledgers`}
-            <Icon name={ledgers ? "chevron-up" : "chevron-down"} size={14} />
-          </button>
-        </div>
+      <section style={{ marginTop: 28 }}>
         {ledgers ? (
-          <div className="panel table-wrap">
-            <table className="table table-compact">
+          <div className="table-wrap">
+            <table className="table">
               <thead>
                 <tr>
                   <th>Ledger</th>
                   <th>Property</th>
                   <th className="r">Units</th>
-                  <th className="r">Occupied</th>
+                  <th className="r tiny-hide">Occupied</th>
                   <th className="r">Occupancy</th>
-                  <th className="r">Average rent</th>
+                  <th className="r tiny-hide">Average rent</th>
                 </tr>
               </thead>
               <tbody>
@@ -185,9 +157,9 @@ function Properties({ data, dashboard }: { data: PropertiesData; dashboard: Dash
                     <td className="mono">{l.id}</td>
                     <td>{l.property}</td>
                     <td className="r">{int(l.units)}</td>
-                    <td className="r">{int(l.occupied)}</td>
+                    <td className="r tiny-hide">{int(l.occupied)}</td>
                     <td className="r">{l.units ? pct(l.occupancy) : ""}</td>
-                    <td className="r">{l.avg_rent ? money(l.avg_rent) : ""}</td>
+                    <td className="r tiny-hide">{l.avg_rent ? money(l.avg_rent) : ""}</td>
                   </tr>
                 ))}
               </tbody>

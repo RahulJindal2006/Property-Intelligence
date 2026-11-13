@@ -1,12 +1,8 @@
 import Link from "next/link";
-import Icon from "@/components/ui/Icon";
 
 export default function NotFound() {
   return (
     <div className="gate">
-      <span className="step-icon">
-        <Icon name="search" />
-      </span>
       <div>
         <h1 className="t-page">There is no page at this address</h1>
         <p className="dim" style={{ marginTop: 6 }}>

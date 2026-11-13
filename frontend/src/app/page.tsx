@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getDashboard, getExamples, getPipeline, getSchema } from "@/lib/api";
-import { duration, int, longDate, moneyShort, pct, plural } from "@/lib/format";
+import { duration, int, moneyShort, pct, plural } from "@/lib/format";
 import { STARTERS } from "@/lib/questions";
 import { ask, mode } from "@/lib/runs";
-import { tablesRead } from "@/lib/sql";
 import type { Example } from "@/lib/types";
 import { useLoad } from "@/hooks/useClient";
 import Skyline from "@/components/charts/Skyline";
-import Icon, { type IconName } from "@/components/ui/Icon";
+import Icon from "@/components/ui/Icon";
 import ResultTable from "@/components/ui/ResultTable";
 import SqlBlock from "@/components/ui/SqlBlock";
 import Stat from "@/components/ui/Stat";
@@ -19,41 +18,31 @@ import { Skeleton, Unreachable } from "@/components/ui/State";
 
 const PLACEHOLDER = "Which properties have the lowest occupancy?";
 
-/** Three real questions, each with its query and the rows it returns right now. */
+/** Three real questions. Pick one to see its query and the rows it returns right now. */
 function Demo({ examples, onAsk }: { examples: Example[]; onAsk: (q: string) => void }) {
   const [pick, setPick] = useState(0);
   const example = examples[pick];
   const numericColumn = Object.keys(example.rows[0] ?? {}).reverse().find((c) => typeof example.rows[0][c] === "number");
   return (
-    <div className="panel demo">
-      <div className="panel-head">
-        <div className="seg" role="tablist" aria-label="Worked examples">
-          {examples.map((e, i) => (
-            <button key={e.label} type="button" role="tab" aria-selected={i === pick} onClick={() => setPick(i)}>
-              {e.label}
-            </button>
-          ))}
-        </div>
-        <span className="t-meta hide-phone">Live results</span>
+    <div className="demo">
+      <div className="demo-picks" role="tablist" aria-label="Worked examples">
+        {examples.map((e, i) => (
+          <button key={e.label} type="button" role="tab" className="demo-pick" aria-selected={i === pick} onClick={() => setPick(i)}>
+            {e.question}
+          </button>
+        ))}
       </div>
-      <div className="demo-body" key={pick}>
-        <div className="demo-q">
-          <span className="tag">Question</span>
-          {example.question}
-        </div>
+      <div className="demo-out" key={pick}>
         <SqlBlock sql={example.sql} />
-        <div className="panel" style={{ borderRadius: 8 }}>
-          <ResultTable rows={example.rows} bars={numericColumn} compact />
+        <ResultTable rows={example.rows} bars={numericColumn} compact />
+        <div className="row-between wrap">
+          <span className="t-meta">
+            {plural(example.rows.length, "row")}, live from the database in {duration(example.ms)}
+          </span>
+          <button type="button" className="btn btn-sm" onClick={() => onAsk(example.question)}>
+            Ask this yourself
+          </button>
         </div>
-      </div>
-      <div className="panel-foot">
-        <span>
-          {plural(example.rows.length, "row")} from <span className="mono">{tablesRead(example.sql).join(", ")}</span> in {duration(example.ms)}
-        </span>
-        <button type="button" className="btn btn-sm" onClick={() => onAsk(example.question)}>
-          Ask this yourself
-          <Icon name="arrow-right" size={14} />
-        </button>
       </div>
     </div>
   );
@@ -75,64 +64,33 @@ export default function Overview() {
 
   const reports = pipeline ? pipeline.reports.rent_roll + pipeline.reports.availability : null;
   const charges = pipeline?.tables.find((t) => t.name === "lease_charges");
-  const steps: { icon: IconName; title: string; figure: string; text: string }[] = [
-    { icon: "file", title: "Extract", figure: reports ? `${reports} reports` : "Excel reports", text: "Two per ledger: a rent roll with lease charges and a unit availability report." },
-    { icon: "refresh", title: "Clean", figure: charges ? `${int(charges.rows)} charge lines` : "Pandas", text: "Titles, blank lines and totals come out. Each charge becomes a row that knows its resident." },
-    { icon: "schema", title: "Load", figure: schema ? `${schema.stats.tables} tables` : "SQLite", text: schema ? `${schema.stats.total_columns} columns and ${int(schema.stats.total_rows)} rows in one SQLite file.` : "One SQLite file." },
-    { icon: "ask", title: "Ask", figure: pipeline ? `${pipeline.prompt_examples} tested examples` : "Tested examples", text: "A model writes the SQL from examples that are run as tests. A read-only connection runs it." },
-  ];
 
   return (
     <>
       <section className="hero">
-        <div className="hero-copy">
-          <h1 className="t-display">Ask the rent roll anything.</h1>
-          <p className="t-lede">Fifty Excel rent-roll reports, cleaned into one database you can question in plain English. Every answer shows the SQL behind it.</p>
-          <div className="stack" style={{ gap: 12 }}>
-            <form
-              className="askbox"
-              onSubmit={(e) => {
-                e.preventDefault();
-                send(question);
-              }}
-            >
-              <input className="input" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={PLACEHOLDER} aria-label="Your question" maxLength={400} />
-              <button type="submit" className="btn btn-primary btn-lg">
-                Ask
-                <Icon name="enter" size={15} />
-              </button>
-            </form>
-            <div className="tries">
-              <span>Try</span>
-              {STARTERS.slice(1).map((q) => (
-                <button key={q} type="button" onClick={() => send(q)}>
-                  {q}
-                </button>
-              ))}
-            </div>
-          </div>
-          {data ? (
-            <dl className="facts">
-              <div>
-                <dt>Units</dt>
-                <dd>{int(data.kpis.units)}</dd>
-              </div>
-              <div>
-                <dt>Properties</dt>
-                <dd>{data.kpis.properties}</dd>
-              </div>
-              <div>
-                <dt>Occupied</dt>
-                <dd>{pct(data.kpis.occupancy)}</dd>
-              </div>
-              <div>
-                <dt>Billed a month</dt>
-                <dd>{moneyShort(data.revenue.net)}</dd>
-              </div>
-            </dl>
-          ) : null}
+        <h1 className="t-display">Ask the rent roll anything.</h1>
+        <p className="t-lede">Fifty Excel reports in one database. Ask in plain English, and see the SQL behind every answer.</p>
+        <form
+          className="askbox"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(question);
+          }}
+        >
+          <input className="input" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={PLACEHOLDER} aria-label="Your question" maxLength={400} />
+          <button type="submit" className="btn btn-primary btn-lg">
+            Ask
+            <Icon name="enter" size={15} />
+          </button>
+        </form>
+        <div className="tries">
+          <span>Or try</span>
+          {STARTERS.slice(1, 3).map((q) => (
+            <button key={q} type="button" onClick={() => send(q)}>
+              {q}
+            </button>
+          ))}
         </div>
-        {examples === undefined ? <Skeleton height={420} /> : examples && examples.length ? <Demo examples={examples} onAsk={send} /> : <Unreachable what="The worked examples" />}
       </section>
 
       {data === null ? (
@@ -140,29 +98,27 @@ export default function Overview() {
           <Unreachable what="The portfolio" />
         </section>
       ) : data ? (
-        <section className="section">
-          <div className="section-head">
-            <div>
-              <h2 className="t-h1">The portfolio on {longDate(data.as_of)}</h2>
-              <p>Every square is one unit. Vacancy sits on the top floors. Select a building for its details.</p>
+        <>
+          <div className="figures hero-figures">
+            <Stat label="Units" value={int(data.kpis.units)} sql={data.sources.units} />
+            <Stat label="Properties" value={data.kpis.properties} />
+            <Stat label="Occupied" value={pct(data.kpis.occupancy)} sql={data.sources.occupancy} />
+            <Stat label="Billed a month" value={moneyShort(data.revenue.net)} sql={data.sources.net_charges} />
+          </div>
+
+          <section className="section">
+            <div className="section-head">
+              <div>
+                <h2 className="t-h1">Every square is one unit</h2>
+                <p>Vacancy sits on the top floors. Select a building to open it.</p>
+              </div>
+              <Link href="/dashboard" className="btn">
+                Open the dashboard
+              </Link>
             </div>
-            <Link href="/dashboard" className="btn">
-              Open the dashboard
-              <Icon name="arrow-right" size={14} />
-            </Link>
-          </div>
-          <div className="cells cells-4" style={{ marginBottom: 16 }}>
-            <Stat label="Occupancy" value={pct(data.kpis.occupancy)} note={`${int(data.kpis.occupied)} of ${int(data.kpis.units)} units`} sql={data.sources.occupancy} />
-            <Stat label="Vacant units" value={int(data.kpis.vacant)} note={`${data.status.find((s) => s.key === "vacant_rented")?.units ?? 0} already leased`} sql={data.sources.vacant} tone="red" />
-            <Stat label="On notice" value={int(data.kpis.on_notice)} note="Occupied, resident leaving" sql={data.sources.on_notice} />
-            <Stat label="Leases ending in 90 days" value={int(data.expirations.count)} note={`Counted from ${longDate(data.as_of)}`} sql={data.sources.expiring} />
-          </div>
-          <div className="panel">
-            <div className="panel-body">
-              <Skyline properties={data.properties} status={data.status} />
-            </div>
-          </div>
-        </section>
+            <Skyline properties={data.properties} status={data.status} />
+          </section>
+        </>
       ) : (
         <section className="section">
           <Skeleton height={420} />
@@ -172,32 +128,25 @@ export default function Overview() {
       <section className="section">
         <div className="section-head">
           <div>
-            <h2 className="t-h1">From a spreadsheet to an answer</h2>
-            <p>The same four steps I used on the job, rebuilt end to end on sample data.</p>
+            <h2 className="t-h1">A question, and the query behind it</h2>
           </div>
           <Link href="/how-it-works" className="btn">
             See how it works
-            <Icon name="arrow-right" size={14} />
           </Link>
         </div>
-        <div className="cells steps">
-          {steps.map((s) => (
-            <div key={s.title} className="step">
-              <span className="step-icon">
-                <Icon name={s.icon} />
-              </span>
-              <b>{s.title}</b>
-              <strong>{s.figure}</strong>
-              <p>{s.text}</p>
-            </div>
-          ))}
-        </div>
+        {examples === undefined ? <Skeleton height={320} /> : examples && examples.length ? <Demo examples={examples} onAsk={send} /> : <Unreachable what="The worked examples" />}
       </section>
 
+      {reports && charges && schema && pipeline ? (
+        <p className="built">
+          Built from <b>{reports} Excel reports</b>, cleaned into <b>{int(charges.rows)} charge lines</b> across <b>{schema.stats.tables} tables</b>, and questioned through <b>{pipeline.prompt_examples} tested examples</b>.
+        </p>
+      ) : null}
+
       <footer className="foot">
-        <span>Built by Rahul Jindal, Computer Science and Business Administration at Wilfrid Laurier University.</span>
+        <span>Built by Rahul Jindal</span>
         <span className="row" style={{ gap: 18 }}>
-          <Link href="/about">About this project</Link>
+          <Link href="/about">About</Link>
           <a href="https://github.com/RahulJindal2006/Property-Intelligence" target="_blank" rel="noopener noreferrer">
             Source code
           </a>

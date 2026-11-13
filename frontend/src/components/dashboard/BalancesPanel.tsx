@@ -14,9 +14,24 @@ const BUCKETS: { label: string; from: number; to: number }[] = [
 ];
 
 /** Who owes what. The bars count residents by the size of their balance; selecting one lists them. */
-export default function BalancesPanel({ balances, names, sql, compact }: { balances: Balances; /** Ledger id to property name. Left out when every row is the same property: the ledger is shown instead. */ names?: Record<string, string>; sql?: string; compact?: boolean }) {
+export default function BalancesPanel({
+  balances,
+  names,
+  sql,
+  compact,
+  title,
+}: {
+  balances: Balances;
+  /** Ledger id to property name. Left out when every row is the same property: the ledger is shown instead. */
+  names?: Record<string, string>;
+  sql?: string;
+  compact?: boolean;
+  /** A heading, where the panel sits among others. */
+  title?: string;
+}) {
+  const first = compact ? 5 : 6;
   const [bucket, setBucket] = useState<number | null>(null);
-  const [shown, setShown] = useState(compact ? 5 : 8);
+  const [shown, setShown] = useState(first);
   const groups = BUCKETS.map((b) => {
     const members = balances.residents.filter((r) => r.balance >= b.from && r.balance < b.to);
     return { ...b, count: members.length, total: members.reduce((n, r) => n + r.balance, 0) };
@@ -26,47 +41,43 @@ export default function BalancesPanel({ balances, names, sql, compact }: { balan
   const listed = picked ? balances.residents.filter((r) => r.balance >= picked.from && r.balance < picked.to) : balances.residents;
 
   return (
-    <div>
-      <div className="panel-head">
-        <div>
-          <h2>Balances owed</h2>
-          <p>
-            <b style={{ color: "var(--fg)" }}>{plural(balances.count, "resident")}</b> owe {money(balances.total)} in total
-          </p>
-        </div>
-        <span className="row">
+    <div className={`view${compact ? " compact" : ""}`}>
+      {title ? <h3 className="t-h3">{title}</h3> : null}
+      <div className="view-head">
+        <p className="view-lede">
+          <span>
+            <b>{plural(balances.count, "resident")}</b> {balances.count === 1 ? "owes" : "owe"} {money(balances.total)} in total
+          </span>
           {sql ? <Source sql={sql} what="balances owed" /> : null}
-          {picked ? (
-            <button type="button" className="btn btn-sm" onClick={() => setBucket(null)}>
-              {picked.label} only. Clear
-            </button>
-          ) : null}
-        </span>
+        </p>
+        {picked ? (
+          <button type="button" className="btn btn-sm" onClick={() => setBucket(null)}>
+            {picked.label} only. Clear
+          </button>
+        ) : null}
       </div>
       {balances.count === 0 ? (
         <div className="empty">No resident here owes a balance.</div>
       ) : (
-        <div className={compact ? "stack" : "cells cells-5-7"} style={compact ? { gap: 0 } : { border: 0, borderRadius: 0 }}>
-          <div className="panel-body">
-            <div className="buckets" role="group" aria-label="Residents by size of balance">
-              {groups.map((g, i) => (
-                <button key={g.label} type="button" className="bucket" aria-pressed={bucket === i} onClick={() => { setBucket(bucket === i ? null : i); setShown(compact ? 5 : 8); }} disabled={!g.count}>
-                  <span className="bucket-bar">
-                    <i style={{ height: `${(g.count / most) * 100}%`, opacity: bucket !== null && bucket !== i ? 0.3 : 1 }} />
-                  </span>
-                  <b>{int(g.count)}</b>
-                  <span>
-                    {g.label}
-                    <br />
-                    {moneyShort(g.total)}
-                  </span>
-                </button>
-              ))}
-            </div>
+        <>
+          <div className="buckets" role="group" aria-label="Residents by size of balance">
+            {groups.map((g, i) => (
+              <button key={g.label} type="button" className="bucket" aria-pressed={bucket === i} onClick={() => { setBucket(bucket === i ? null : i); setShown(first); }} disabled={!g.count}>
+                <span className="bucket-bar">
+                  <i style={{ height: `${(g.count / most) * 100}%`, opacity: bucket !== null && bucket !== i ? 0.3 : 1 }} />
+                </span>
+                <b>{int(g.count)}</b>
+                <span>
+                  {g.label}
+                  <br />
+                  {moneyShort(g.total)}
+                </span>
+              </button>
+            ))}
           </div>
-          <div style={{ minWidth: 0 }}>
+          <div>
             <div className="table-wrap">
-              <table className="table table-compact">
+              <table className="table">
                 <thead>
                   <tr>
                     <th>Resident</th>
@@ -91,9 +102,9 @@ export default function BalancesPanel({ balances, names, sql, compact }: { balan
               </table>
             </div>
             {listed.length > shown ? (
-              <div className="panel-foot">
+              <div className="more">
                 <span>
-                  Showing {shown} of {int(listed.length)}, largest first
+                  {shown} of {int(listed.length)}, largest first
                 </span>
                 <button type="button" className="btn btn-sm" onClick={() => setShown((n) => n + 25)}>
                   Show 25 more
@@ -101,7 +112,7 @@ export default function BalancesPanel({ balances, names, sql, compact }: { balan
               </div>
             ) : null}
           </div>
-        </div>
+        </>
       )}
     </div>
   );

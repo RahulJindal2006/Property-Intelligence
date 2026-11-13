@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { download, toCsv } from "@/lib/csv";
-import { cell, heading, plural } from "@/lib/format";
-import { tablesRead } from "@/lib/sql";
+import { cell, heading } from "@/lib/format";
 import type { Row } from "@/lib/types";
 import BarList from "@/components/charts/BarList";
 import { TipRow } from "@/components/charts/tip";
@@ -25,7 +24,7 @@ function shapeOf(rows: Row[]) {
 }
 
 /** The rows a query returned, as a figure, a chart or a table, with a way to take them away as CSV. */
-export default function ResultView({ rows, sql, truncated, name = "result" }: { rows: Row[]; sql?: string; truncated?: boolean; name?: string }) {
+export default function ResultView({ rows, truncated, name = "result" }: { rows: Row[]; truncated?: boolean; name?: string }) {
   const shape = useMemo(() => shapeOf(rows), [rows]);
   const [view, setView] = useState<"chart" | "table">(shape.chartable && shape.labels.length === 1 && rows.length <= 20 ? "chart" : "table");
   const [measure, setMeasure] = useState(shape.numbers[shape.numbers.length - 1]);
@@ -40,9 +39,8 @@ export default function ResultView({ rows, sql, truncated, name = "result" }: { 
     );
   }
 
-  const tables = sql ? tablesRead(sql) : [];
   return (
-    <div className="panel">
+    <div className="result">
       <div className="run-bar">
         <div className="row wrap">
           {shape.chartable ? (
@@ -66,16 +64,7 @@ export default function ResultView({ rows, sql, truncated, name = "result" }: { 
               ))}
             </div>
           ) : null}
-          <span className="t-meta">
-            {plural(rows.length, "row")}
-            {truncated ? ", cut at the limit" : ""}
-            {tables.length ? (
-              <>
-                {" "}
-                from <span className="mono">{tables.join(", ")}</span>
-              </>
-            ) : null}
-          </span>
+          {truncated ? <span className="t-meta">Cut at the row limit</span> : null}
         </div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => download(`${name}.csv`, toCsv(rows))}>
           <Icon name="download" size={14} />
@@ -83,7 +72,7 @@ export default function ResultView({ rows, sql, truncated, name = "result" }: { 
         </button>
       </div>
       {view === "chart" && shape.chartable ? (
-        <div className="panel-body">
+        <div>
           <BarList
             labelWidth={220}
             full={/pct|occupancy|percent/i.test(measure) ? 100 : undefined}

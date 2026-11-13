@@ -9,15 +9,15 @@ import { TipRow, tipProps } from "./tip";
 import UnitGrid, { widthFor } from "./UnitGrid";
 
 /** A clickable key to the unit statuses. Choosing one dims the others wherever `focus` is passed on. */
-export function StatusLegend({ status, focus, onFocus }: { status: UnitStatus[]; focus?: StatusKey | null; onFocus?: (key: StatusKey | null) => void }) {
+export function StatusLegend({ status, focus, onFocus, counts: withCounts = true }: { status: UnitStatus[]; focus?: StatusKey | null; onFocus?: (key: StatusKey | null) => void; /** Show how many units each status has. */ counts?: boolean }) {
   const counts = countsFrom(status);
   return (
     <div className="legend">
-      {STATUS_ORDER.map((key) => {
+      {STATUS_ORDER.filter((key) => counts[key] > 0).map((key) => {
         const body = (
           <>
             <i className="swatch" style={{ background: STATUS[key].css }} />
-            {STATUS[key].label} <b>{int(counts[key])}</b>
+            {withCounts ? STATUS[key].label : STATUS[key].short} {withCounts ? <b>{int(counts[key])}</b> : null}
           </>
         );
         return onFocus ? (
@@ -52,23 +52,12 @@ export function PropertyTip({ p }: { p: Property }) {
  * so vacancy shows as the top floors. Bigger properties are drawn wider, which keeps heights comparable.
  */
 export default function Skyline({ properties, status }: { properties: Property[]; status: UnitStatus[] }) {
-  const [order, setOrder] = useState<"size" | "occupancy">("size");
   const [focus, setFocus] = useState<StatusKey | null>(null);
-  const towers = [...properties].sort((a, b) => (order === "size" ? b.units - a.units : a.occupancy - b.occupancy));
+  const towers = [...properties].sort((a, b) => b.units - a.units);
 
   return (
-    <div className="stack" style={{ gap: 14 }}>
-      <div className="row-between wrap">
-        <StatusLegend status={status} focus={focus} onFocus={setFocus} />
-        <div className="seg" role="group" aria-label="Order of buildings">
-          <button type="button" aria-pressed={order === "size"} onClick={() => setOrder("size")}>
-            Largest first
-          </button>
-          <button type="button" aria-pressed={order === "occupancy"} onClick={() => setOrder("occupancy")}>
-            Emptiest first
-          </button>
-        </div>
-      </div>
+    <div className="stack" style={{ gap: 28 }}>
+      <StatusLegend status={status} focus={focus} onFocus={setFocus} counts={false} />
       <div className="scroll-x" style={{ paddingBottom: 4 }}>
         <div className="skyline" style={{ gridTemplateColumns: towers.map((p) => `${widthFor(p.units)}fr`).join(" ") }}>
           {towers.map((p) => (

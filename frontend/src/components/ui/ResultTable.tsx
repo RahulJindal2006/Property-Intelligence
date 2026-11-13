@@ -38,7 +38,8 @@ export default function ResultTable({ rows, initial = 10, bars, compact }: { row
   return (
     <div>
       <div className="table-wrap">
-        <table className={`table${compact ? " table-compact" : ""}`}>
+        {/* a result with many columns keeps each cell on one line and scrolls sideways, instead of wrapping every cell */}
+        <table className={`table${compact ? " table-compact" : ""}${columns.length > 6 ? " table-wide" : ""}`}>
           <thead>
             <tr>
               {columns.map((c) => {

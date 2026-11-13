@@ -17,6 +17,23 @@ import { LoadingPage, Unreachable } from "@/components/ui/State";
 type Tab = "columns" | "rows" | "query";
 const SOURCES = { rent_roll: "From the rent roll reports", availability: "From the unit availability reports" };
 
+/** What a table is, in one sentence, with the rest a click away. */
+function About({ text }: { text: string }) {
+  const [more, setMore] = useState(false);
+  const stop = text.indexOf(". ");
+  const first = stop === -1 ? text : text.slice(0, stop + 1);
+  return (
+    <p className="view-note" style={{ maxWidth: "76ch" }}>
+      {more ? text : first}{" "}
+      {first.length < text.length ? (
+        <button type="button" className="link" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+          {more ? "Less" : "More"}
+        </button>
+      ) : null}
+    </p>
+  );
+}
+
 function Schema({ schema, pipeline }: { schema: SchemaData; pipeline: PipelineData | null | undefined }) {
   const view = useStore(schemaView);
   const [filter, setFilter] = useState("");
@@ -48,42 +65,36 @@ function Schema({ schema, pipeline }: { schema: SchemaData; pipeline: PipelineDa
 
   return (
     <>
-      <div className="section-head" style={{ alignItems: "center" }}>
+      <div className="page-head">
         <div>
           <h1 className="t-page">Schema</h1>
           <p>
-            {schema.stats.tables} tables, {schema.stats.total_columns} columns and {int(schema.stats.total_rows)} rows in one {schema.stats.engine} file.
+            {schema.stats.tables} tables in one {schema.stats.engine} file
             {hub && key ? (
               <>
-                {" "}
-                The other {schema.stats.tables - 1} join to <span className="mono">{hub}</span> on <span className="mono">{key}</span>, the ledger&apos;s short code.
+                , joined on <span className="mono">{key}</span>
               </>
             ) : null}
+            . Select one.
           </p>
         </div>
-        <label className="search" style={{ width: 260 }}>
+        <label className="search">
           <Icon name="search" size={14} />
           <input className="input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a column in any table" aria-label="Find a column in any table" />
         </label>
       </div>
 
-      <div className="panel">
-        <div className="panel-body">
-          <Diagram schema={schema} active={table.name} matches={matches} onPick={(name) => schemaView.set({ table: name, tab })} />
-        </div>
-      </div>
+      <Diagram schema={schema} active={table.name} matches={matches} onPick={(name) => schemaView.set({ table: name, tab })} />
 
-      <div className="panel" style={{ marginTop: 16, overflow: "hidden" }}>
-        <div style={{ padding: "16px 16px 4px" }}>
+      <section className="section" style={{ marginTop: 72 }}>
+        <div className="stack" style={{ gap: 8, marginBottom: 20 }}>
           <div className="row-between wrap">
-            <h2 className="t-h2 mono">{table.name}</h2>
+            <h2 className="t-h1 mono">{table.name}</h2>
             {source ? <span className="t-meta">{SOURCES[source]}</span> : null}
           </div>
-          <p className="dim" style={{ marginTop: 6, maxWidth: "84ch" }}>
-            {table.description}
-          </p>
+          <About key={table.name} text={table.description} />
         </div>
-        <div className="tabs" role="tablist" aria-label={`Views of ${table.name}`} style={{ padding: "0 4px" }}>
+        <div className="tabs" role="tablist" aria-label={`Views of ${table.name}`}>
           <button type="button" role="tab" aria-selected={tab === "columns"} onClick={() => show("columns")}>
             Columns <span className="mute num">{words.length ? `${fields.length} of ${table.fields.length}` : table.fields.length}</span>
           </button>
@@ -102,17 +113,14 @@ function Schema({ schema, pipeline }: { schema: SchemaData; pipeline: PipelineDa
                 <thead>
                   <tr>
                     <th>Column</th>
-                    <th>Type</th>
-                    <th>What it holds</th>
-                    <th>Example</th>
+                    <th className="tiny-hide">Type</th>
+                    <th className="tiny-hide">What it holds</th>
                     <th aria-label="Profile" />
                   </tr>
                 </thead>
                 <tbody>
                   {fields.map((f) => {
                     const isOpen = open === f.name;
-                    const values = table.preview.map((r) => r[f.name]).filter((v) => v !== null && v !== undefined && v !== "");
-                    const example = values.find((v) => v !== 0) ?? values[0]; // a zero says less about a column than any other value
                     return (
                       <Fragment key={f.name}>
                         <tr id={`col-${table.name}-${f.name}`} className="clickable" data-active={isOpen} onClick={() => toggle(f.name)}>
@@ -134,19 +142,20 @@ function Schema({ schema, pipeline }: { schema: SchemaData; pipeline: PipelineDa
                                 Join key
                               </span>
                             ) : null}
+                            {/* on a phone the note sits under the name instead of in a column of its own */}
+                            <span className="tiny-show col-note">{f.note}</span>
                           </td>
-                          <td>
-                            <span className="tag tag-line mono">{f.type}</span>
+                          <td className="mono mute tiny-hide" style={{ fontSize: 12 }}>
+                            {f.type}
                           </td>
-                          <td className="dim">{f.note}</td>
-                          <td className="mono mute example">{example === undefined ? "" : String(example)}</td>
+                          <td className="dim tiny-hide">{f.note}</td>
                           <td className="r mute">
                             <Icon name={isOpen ? "chevron-up" : "chevron-down"} size={14} />
                           </td>
                         </tr>
                         {isOpen ? (
                           <tr className="profile-row">
-                            <td colSpan={5}>
+                            <td colSpan={4}>
                               <ColumnProfile table={table.name} field={f} />
                             </td>
                           </tr>
@@ -170,31 +179,25 @@ function Schema({ schema, pipeline }: { schema: SchemaData; pipeline: PipelineDa
                   </span>
                 ) : null}
               </div>
-            ) : (
-              <div className="panel-foot">
-                <span>Select a column to count what it holds.</span>
-              </div>
-            )}
+            ) : null}
           </>
         ) : null}
 
         {tab === "rows" ? (
           <>
             <ResultTable rows={table.preview} compact />
-            <div className="panel-foot">
-              <span>
-                The first {table.preview.length} of {int(table.rows)} rows, as stored. An empty cell is NULL.
-              </span>
-            </div>
+            <p className="t-meta" style={{ marginTop: 12 }}>
+              The first {table.preview.length} of {int(table.rows)} rows, as stored. An empty cell is NULL.
+            </p>
           </>
         ) : null}
 
         {tab === "query" ? (
-          <div className="panel-body">
+          <div style={{ paddingTop: 20 }}>
             <RunnableQuery key={table.name} sql={table.example_query} label="A query this table is good for" />
           </div>
         ) : null}
-      </div>
+      </section>
     </>
   );
 }

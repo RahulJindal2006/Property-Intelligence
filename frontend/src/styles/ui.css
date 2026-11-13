@@ -56,6 +56,24 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 1.5; resize: vert
 .tabs button:hover { color: var(--fg); }
 .tabs button[aria-selected="true"] { color: var(--fg); }
 .tabs button[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 8px -1px; height: 2px; background: var(--fg); border-radius: 2px 2px 0 0; }
+/* the tabs that split a page into one view at a time */
+.page-tabs { margin: 48px 0 36px; gap: 8px; }
+.page-tabs button { height: 44px; padding: 0 4px; margin-right: 16px; font-size: 14.5px; }
+.page-tabs button[aria-selected="true"]::after { inset: auto 0 -1px; }
+.tab-body { animation: rise 220ms var(--ease) backwards; }
+@media (max-width: 900px) { .page-tabs { margin: 36px 0 28px; } .page-tabs button { margin-right: 10px; } }
+@media (max-width: 520px) { .page-tabs { gap: 0; } .page-tabs button { padding: 0 2px; margin-right: 12px; font-size: 14px; } .page-tabs button:last-child { margin-right: 0; } }
+
+/* one view: a sentence that says what it shows, the picture, then the rows behind it */
+.view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.view-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.view-lede { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font-size: 19px; letter-spacing: -0.016em; line-height: 1.35; color: var(--fg-2); }
+.view-lede b { color: var(--fg); font-weight: 600; }
+.view-note { font-size: 14.5px; color: var(--fg-3); }
+.view.compact { gap: 16px; }
+.view.compact .view-lede { font-size: 14.5px; letter-spacing: -0.005em; }
+/* under a table: how much of it is showing, and a way to see more */
+.more { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--fg-3); }
 
 /* ---------- small pieces ---------- */
 .tag { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 6px; border-radius: 5px; background: var(--bg-muted); color: var(--fg-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
@@ -67,39 +85,29 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 1.5; resize: vert
 
 /* ---------- containers ---------- */
 .panel { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); min-width: 0; }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; min-height: 48px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--line); }
-.panel-head h2, .panel-head h3 { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; }
-.panel-head p { font-size: 12.5px; color: var(--fg-3); }
-.panel-body { padding: 16px; }
 .panel-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--fg-3); }
 
-/* a grid of cells that share hairlines instead of each having its own box.
-   Each cell draws the line to its right and below it, so a row that is not full leaves no grey block. */
-.cells { display: grid; gap: 1px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-.cells > * { background: var(--bg); min-width: 0; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line), 1px 1px 0 var(--line); }
-.cells-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.cells-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.cells-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cells-7-5 { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-.cells-5-7 { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-@media (max-width: 1100px) { .cells-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cells-2, .cells-7-5, .cells-5-7 { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .cells-4, .cells-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-/* a headline figure */
-.stat { position: relative; padding: 14px 16px 16px; display: grid; gap: 2px; align-content: start; }
-.stat-label { display: flex; align-items: center; min-height: 22px; font-size: 13px; color: var(--fg-3); font-weight: 500; }
-.stat-value { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+/* a headline figure: the number, with what it is under it. No box. */
+.stat { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.stat-value { font-size: 34px; font-weight: 600; letter-spacing: -0.038em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-label { display: flex; align-items: center; gap: 4px; min-height: 24px; font-size: 13.5px; color: var(--fg-3); white-space: nowrap; }
 .stat-note { font-size: 12.5px; color: var(--fg-3); }
-/* the button for a figure's query sits in the corner, so a long label is never squeezed by it */
-.stat-src { position: absolute; top: 11px; right: 10px; }
-.stat .src { opacity: 0; background: var(--bg); transition: opacity 120ms; }
+/* the button for a figure's query stays out of sight until the figure is pointed at */
+.stat .src { opacity: 0; transition: opacity 120ms; }
 .stat:hover .src, .stat:focus-within .src, .src[aria-expanded="true"] { opacity: 1; }
-@media (hover: none) { .stat .src { opacity: 1; } .stat-label { padding-right: 52px; } }
+@media (hover: none) { .stat .src { opacity: 1; } }
+/* a row of them, held apart by space alone */
+.figures { display: flex; flex-wrap: wrap; gap: 28px 72px; }
+.figures.small .stat-value { font-size: 24px; letter-spacing: -0.03em; }
+.figures.small { gap: 20px 44px; }
+/* on a phone the figures stand alone: their queries are a tap away on the page's own views */
+@media (max-width: 720px) { .figures { gap: 24px 40px; } .stat-value { font-size: 28px; } .figures .src { display: none; } }
+@media (max-width: 520px) { .figures:not(.small) { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; } }
 
 /* ---------- tables ---------- */
 .table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .table th { position: sticky; top: 0; z-index: 1; height: 36px; padding: 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); color: var(--fg-3); font-size: 12.5px; font-weight: 500; text-align: left; white-space: nowrap; }
-.table td { height: 40px; padding: 6px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table td { height: 44px; padding: 6px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .table tr:last-child td { border-bottom: 0; }
 .table tbody tr { transition: background 100ms; }
 .table tbody tr:hover { background: var(--bg-subtle); }
@@ -114,6 +122,10 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 1.5; resize: vert
 .table tfoot td { border-top: 1px solid var(--line-strong); border-bottom: 0; font-weight: 600; }
 .table-wrap { overflow: auto; -webkit-overflow-scrolling: touch; }
 .table-compact td { height: 34px; padding-top: 4px; padding-bottom: 4px; }
+/* a table that is the whole page: taller rows, slightly larger type */
+.table-wide td { white-space: nowrap; }
+.table.roomy td { height: 56px; font-size: 14.5px; }
+.table.roomy th { height: 40px; }
 @media (max-width: 520px) {
   .table th, .table td { padding-left: 8px; padding-right: 8px; }
   .table th:first-child, .table td:first-child { padding-left: 12px; }
@@ -126,11 +138,15 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 1.5; resize: vert
 .inbar i b { display: block; height: 100%; border-radius: 3px; background: var(--occ); transform-origin: left; animation: grow-x 500ms var(--ease) both; }
 .inbar.low i b { background: var(--vac); }
 .inbar span { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .inbar { grid-template-columns: 44px 46px; gap: 8px; min-width: 0; }
+  .table.roomy td.nowrap { white-space: normal; }
+}
+@media (max-width: 380px) { .inbar { grid-template-columns: 46px; } .inbar i { display: none; } .inbar span { grid-column: 1 / -1; } }
 
 /* ---------- SQL ---------- */
-.sql { margin: 0; padding: 14px 16px; border-radius: var(--r-md); background: var(--bg-code); color: var(--fg-code); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; white-space: pre; tab-size: 2; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
-.sql .k { color: var(--sql-key); }
-.sql .f { color: #c9d4e6; }
+.sql { margin: 0; padding: 14px 16px; border-radius: var(--r-md); background: var(--bg-code); color: var(--fg-code); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.7; overflow-x: auto; white-space: pre; tab-size: 2; }
+.sql .k { color: var(--sql-key); font-weight: 600; }
 .sql .s, .sql .n { color: var(--sql-lit); }
 .sql-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 12.5px; color: var(--fg-3); }
 

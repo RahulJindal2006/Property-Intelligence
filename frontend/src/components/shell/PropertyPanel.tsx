@@ -20,11 +20,22 @@ import Icon from "@/components/ui/Icon";
 import Stat from "@/components/ui/Stat";
 import { NoDetail, Skeleton, Unreachable } from "@/components/ui/State";
 
+// One thing at a time, as on the dashboard: the building itself, then a tab for each question about it.
+const TABS = [
+  { key: "units", label: "Units" },
+  { key: "charges", label: "Charges" },
+  { key: "leases", label: "Leases" },
+  { key: "balances", label: "Balances" },
+  { key: "ask", label: "Ask" },
+] as const;
+type Tab = (typeof TABS)[number]["key"];
+
 function Panel({ slug }: { slug: string }) {
   const router = useRouter();
   const dashboard = useLoad(getDashboard);
   const detail = useLoad(() => getProperty(slug), slug);
   const [focus, setFocus] = useState<StatusKey | null>(null);
+  const [tab, setTab] = useState<Tab>("units");
   const closeButton = useRef<HTMLButtonElement>(null);
   const close = () => propertyPanel.set(null);
 
@@ -44,6 +55,9 @@ function Panel({ slug }: { slug: string }) {
 
   const p = detail?.property ?? dashboard?.properties.find((x) => x.slug === slug);
   const across = p ? Math.min(44, Math.max(12, Math.round(Math.sqrt(p.units * 2.6)))) : 12;
+  // a property whose rent roll lists totals only has nothing to show under charges, leases or balances
+  const tabs = TABS.filter((t) => p?.detail !== false || t.key === "units" || t.key === "ask");
+  const current = tabs.some((t) => t.key === tab) ? tab : "units";
 
   return (
     <>
@@ -52,16 +66,7 @@ function Panel({ slug }: { slug: string }) {
         <div className="drawer-head">
           <div className="stack" style={{ gap: 6 }}>
             <h2 className="t-h1">{p ? p.name : "Property"}</h2>
-            {p ? (
-              <div className="row wrap" style={{ gap: 6 }}>
-                {p.ledgers.map((id) => (
-                  <span key={id} className="tag mono">
-                    {id}
-                  </span>
-                ))}
-                <span className="t-meta">{int(p.units)} units</span>
-              </div>
-            ) : null}
+            {p ? <span className="t-meta">{int(p.units)} units</span> : null}
           </div>
           <div className="row" style={{ gap: 2 }}>
             <button type="button" className="btn btn-ghost btn-icon" aria-label="Previous property" title="Previous property" onClick={() => step(-1)}>
@@ -87,76 +92,85 @@ function Panel({ slug }: { slug: string }) {
           ) : null}
           {detail ? (
             <>
-              <div className="cells cells-4">
-                <Stat label="Occupancy" value={pct(detail.kpis.occupancy)} tone={detail.kpis.occupancy < 90 ? "red" : undefined} sql={detail.sources.occupancy} />
+              <div className="figures small">
+                <Stat label="Occupied" value={pct(detail.kpis.occupancy)} tone={detail.kpis.occupancy < 90 ? "red" : undefined} sql={detail.sources.occupancy} />
                 <Stat label="Vacant" value={int(detail.kpis.vacant)} sql={detail.sources.vacant} />
-                <Stat label="On notice" value={int(detail.kpis.on_notice)} sql={detail.sources.on_notice} />
                 <Stat label="Average rent" value={detail.kpis.avg_rent ? money(detail.kpis.avg_rent) : "n/a"} sql={detail.kpis.avg_rent ? detail.sources.avg_rent : undefined} />
               </div>
 
-              <section className="stack" style={{ gap: 12 }}>
-                <h3 className="t-h3">Every unit</h3>
-                <div style={{ maxWidth: across * 14 }}>
-                  <UnitGrid counts={countsFrom(detail.status)} across={across} focus={focus} label={`${detail.property.name}: ${detail.kpis.units} units, ${pct(detail.kpis.occupancy)} occupied`} />
-                </div>
-                <StatusLegend status={detail.status.filter((s) => s.units > 0)} focus={focus} onFocus={setFocus} />
-              </section>
+              <div className="tabs" role="tablist" aria-label="About this property">
+                {tabs.map((t) => (
+                  <button key={t.key} type="button" role="tab" aria-selected={current === t.key} onClick={() => setTab(t.key)}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
 
-              {detail.ledgers.length > 1 ? (
-                <section className="stack" style={{ gap: 8 }}>
-                  <h3 className="t-h3">Its ledgers</h3>
-                  <div className="panel table-wrap">
-                    <table className="table table-compact">
-                      <thead>
-                        <tr>
-                          <th>Ledger</th>
-                          <th className="r">Units</th>
-                          <th className="r">Occupied</th>
-                          <th className="r">Vacant</th>
-                          <th className="r">Average rent</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detail.ledgers.map((l) => (
-                          <tr key={l.id}>
-                            <td className="mono">{l.id}</td>
-                            <td className="r">{int(l.units)}</td>
-                            <td className="r">{l.units ? pct(l.occupancy) : ""}</td>
-                            <td className="r">{l.units ? l.vacant : ""}</td>
-                            <td className="r">{l.avg_rent ? money(l.avg_rent) : ""}</td>
+              {current === "units" ? (
+                <section className="stack" style={{ gap: 24 }}>
+                  <div style={{ maxWidth: across * 14 }}>
+                    <UnitGrid counts={countsFrom(detail.status)} across={across} focus={focus} label={`${detail.property.name}: ${detail.kpis.units} units, ${pct(detail.kpis.occupancy)} occupied`} />
+                  </div>
+                  <StatusLegend status={detail.status.filter((s) => s.units > 0)} focus={focus} onFocus={setFocus} />
+                  {detail.ledgers.length > 1 ? (
+                    <div className="table-wrap">
+                      <table className="table table-compact">
+                        <thead>
+                          <tr>
+                            <th>Ledger</th>
+                            <th className="r">Units</th>
+                            <th className="r">Occupied</th>
+                            <th className="r">Vacant</th>
+                            <th className="r">Average rent</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {detail.ledgers.map((l) => (
+                            <tr key={l.id}>
+                              <td className="mono">{l.id}</td>
+                              <td className="r">{int(l.units)}</td>
+                              <td className="r">{l.units ? pct(l.occupancy) : ""}</td>
+                              <td className="r">{l.units ? l.vacant : ""}</td>
+                              <td className="r">{l.avg_rent ? money(l.avg_rent) : ""}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="t-meta">
+                      Ledger <span className="mono">{detail.property.ledgers.join(", ")}</span>
+                    </p>
+                  )}
+                  {detail.property.detail ? null : <NoDetail what="charges, lease dates and balances" />}
+                  <div>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        dashboardFocus.set(slug);
+                        close();
+                        router.push("/dashboard");
+                      }}
+                    >
+                      <Icon name="dashboard" size={15} />
+                      Focus the dashboard on this property
+                    </button>
                   </div>
                 </section>
-              ) : null}
-
-              {detail.property.detail ? (
-                <>
-                  <div className="panel" style={{ overflow: "hidden" }}>
-                    <ChargesPanel revenue={detail.revenue} sql={detail.sources.net_charges} compact />
-                  </div>
-                  <div className="panel" style={{ overflow: "hidden" }}>
-                    <ExpiryPanel expirations={detail.expirations} asOf={detail.as_of} names={names} sql={detail.sources.expiring} compact />
-                  </div>
-                  <div className="panel" style={{ overflow: "hidden" }}>
-                    <BalancesPanel balances={detail.balances} names={names} sql={detail.sources.balances} compact />
-                  </div>
-                </>
+              ) : current === "charges" ? (
+                <ChargesPanel revenue={detail.revenue} sql={detail.sources.net_charges} compact />
+              ) : current === "leases" ? (
+                <ExpiryPanel expirations={detail.expirations} asOf={detail.as_of} names={names} sql={detail.sources.expiring} compact />
+              ) : current === "balances" ? (
+                <BalancesPanel balances={detail.balances} names={names} sql={detail.sources.balances} compact />
               ) : (
-                <NoDetail what="charges, lease dates and balances" />
-              )}
-
-              <section className="stack" style={{ gap: 8 }}>
-                <h3 className="t-h3">Ask about {detail.property.name}</h3>
-                <div className="stack" style={{ gap: 6 }}>
+                <section className="starters" style={{ marginTop: 0 }}>
                   {propertyQuestions(detail.property.name, detail.property.detail).map((q) => (
                     <button
                       key={q}
                       type="button"
-                      className="btn"
-                      style={{ justifyContent: "space-between", height: 36 }}
+                      className="starter"
                       onClick={() => {
                         close();
                         mode.set("ask");
@@ -168,22 +182,8 @@ function Panel({ slug }: { slug: string }) {
                       <Icon name="arrow-right" size={14} />
                     </button>
                   ))}
-                </div>
-                <div>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => {
-                      dashboardFocus.set(slug);
-                      close();
-                      router.push("/dashboard");
-                    }}
-                  >
-                    <Icon name="dashboard" size={15} />
-                    Focus the dashboard on this property
-                  </button>
-                </div>
-              </section>
+                </section>
+              )}
             </>
           ) : null}
         </div>

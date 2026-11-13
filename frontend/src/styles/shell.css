@@ -48,7 +48,7 @@
 .top-search span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .only-phone { display: none !important; }
 
-.content { width: 100%; max-width: 1320px; margin: 0 auto; padding: 28px 32px 80px; }
+.content { width: 100%; max-width: 1120px; margin: 0 auto; padding: 52px 40px 120px; }
 
 /* shown while a hosted API that had gone to sleep is starting up */
 .waking {
@@ -76,5 +76,5 @@
   .top-search span, .top-search .kbd { display: none; }
   .only-phone { display: inline-flex !important; }
   .hide-phone { display: none !important; }
-  .content { padding: 20px 16px 64px; }
+  .content { padding: 28px 16px 72px; }
 }

@@ -23,12 +23,26 @@ button.legend-item[aria-pressed="true"] { background: var(--bg); border-color: v
 /* ---------- stacked status bar ---------- */
 .stackbar { display: flex; gap: 2px; height: 14px; }
 .stackbar > i { display: block; height: 100%; min-width: 3px; border-radius: 3px; transition: opacity 160ms; transform-origin: left; animation: grow-x 600ms var(--ease) both; }
-.stackbar.thick { height: 22px; }
-.stackbar.thick > i { border-radius: 4px; }
+.stackbar.thick { height: 26px; }
+.stackbar.thick > i { border-radius: 5px; }
+/* the same split in words: a count and its name, side by side along one line */
+.split { display: flex; flex-wrap: wrap; gap: 14px 40px; }
+.split li { display: flex; align-items: flex-start; gap: 9px; }
+.split .swatch { margin-top: 5px; }
+.split li > span { display: grid; gap: 1px; }
+.split b { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+.split li > span > span { font-size: 12.5px; color: var(--fg-3); }
+
+/* things worth knowing about the data, one to a line */
+.notes { display: grid; }
+.notes li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 20px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--line); }
+.notes b { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
+.notes strong { display: block; font-size: 14.5px; font-weight: 600; }
+.notes li > span > span { display: block; margin-top: 3px; font-size: 13.5px; color: var(--fg-3); max-width: 70ch; }
 
 /* ---------- dot plot: where each property sits against the portfolio ---------- */
 .dots { display: grid; gap: 0; }
-.dots-row { display: grid; grid-template-columns: minmax(96px, 172px) minmax(0, 1fr) 52px; align-items: center; gap: 12px; height: 32px; padding: 0 16px; width: 100%; text-align: left; font-size: 13px; transition: background 100ms; }
+.dots-row { display: grid; grid-template-columns: minmax(96px, 184px) minmax(0, 1fr) 52px; align-items: center; gap: 16px; height: 36px; padding: 0 10px; margin: 0 -10px; width: calc(100% + 20px); border-radius: 6px; text-align: left; font-size: 13.5px; transition: background 100ms; }
 .dots-row:hover, .dots-row:focus-visible { background: var(--bg-subtle); }
 .dots-row[aria-pressed="true"] { background: var(--accent-soft); }
 .dots-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -46,6 +60,8 @@ button.legend-item[aria-pressed="true"] { background: var(--bg); border-color: v
 .dots-row.axis:hover { background: none; }
 .dots-row.axis .dots-track::before { display: none; }
 .dots-tick { position: absolute; top: 6px; translate: -50% 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* a phone's track is too short for every tick: the two ends are enough */
+@media (max-width: 520px) { .dots-tick:not(:first-child):not(:last-child) { display: none; } }
 .dots-ref { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--fg-3); opacity: 0.55; pointer-events: none; }
 .dots-row[data-dim="true"] { opacity: 0.45; }
 
@@ -70,6 +86,7 @@ button.legend-item[aria-pressed="true"] { background: var(--bg); border-color: v
 .barlist { display: grid; gap: 2px; }
 .barlist-row { display: grid; grid-template-columns: minmax(80px, min(var(--label, 200px), 42%)) minmax(0, 1fr) minmax(56px, auto); align-items: center; gap: 12px; min-height: 28px; padding: 0 8px; margin: 0 -8px; border-radius: 6px; font-size: 13px; text-align: left; transition: background 100ms; }
 .barlist-row:hover, .barlist-row:focus-visible { background: var(--bg-subtle); }
+.barlist.roomy .barlist-row { min-height: 36px; font-size: 13.5px; }
 .barlist-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
 .barlist-row .name.mono { font-size: 12px; }
 .barlist-row .value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

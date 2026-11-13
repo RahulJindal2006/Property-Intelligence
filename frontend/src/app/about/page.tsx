@@ -5,15 +5,15 @@ import Link from "next/link";
 import { useLoad } from "@/hooks/useClient";
 import { getPipeline } from "@/lib/api";
 import { modelName } from "@/lib/format";
-import Icon, { type IconName } from "@/components/ui/Icon";
+import Icon from "@/components/ui/Icon";
 import { copyText } from "@/components/ui/SqlBlock";
 
 const REPO = "https://github.com/RahulJindal2006/Property-Intelligence";
 const EMAIL = "jind3091@mylaurier.ca";
 
-const LINKS: { icon: IconName; label: string; text: string; href: string }[] = [
-  { icon: "about", label: "LinkedIn", text: "linkedin.com/in/rahuljindal-cs", href: "https://www.linkedin.com/in/rahuljindal-cs/" },
-  { icon: "code", label: "GitHub", text: "github.com/RahulJindal2006", href: "https://github.com/RahulJindal2006" },
+const LINKS: { label: string; text: string; href: string }[] = [
+  { label: "LinkedIn", text: "linkedin.com/in/rahuljindal-cs", href: "https://www.linkedin.com/in/rahuljindal-cs/" },
+  { label: "GitHub", text: "github.com/RahulJindal2006", href: "https://github.com/RahulJindal2006" },
 ];
 
 /** What it is built with. The model is whichever one the server is set up to call, so it is asked for. */
@@ -56,7 +56,7 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <div className="panel" style={{ overflow: "hidden" }}>
+        <div>
           <div className="person-head">
             <Image src="/Profile.png" alt="Rahul Jindal" width={64} height={64} />
             <div>
@@ -64,26 +64,26 @@ export default function AboutPage() {
               <p>Computer Science and Business Administration, Wilfrid Laurier University</p>
             </div>
           </div>
-          {LINKS.map((l) => (
-            <a key={l.label} className="linkrow" href={l.href} target="_blank" rel="noopener noreferrer">
-              <Icon name={l.icon} />
-              <span>
-                <b>{l.label}</b>
-                <small>{l.text}</small>
-              </span>
-              <Icon name="external" size={14} />
-            </a>
-          ))}
-          <div className="linkrow">
-            <Icon name="mail" />
-            <a href={`mailto:${EMAIL}`}>
-              <b>Email</b>
-              <small>{EMAIL}</small>
-            </a>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(EMAIL, "Email address copied")}>
-              <Icon name="copy" size={14} />
-              Copy
-            </button>
+          <div className="linkrows">
+            {LINKS.map((l) => (
+              <a key={l.label} className="linkrow" href={l.href} target="_blank" rel="noopener noreferrer">
+                <span>
+                  <b>{l.label}</b>
+                  <small>{l.text}</small>
+                </span>
+                <Icon name="external" size={14} />
+              </a>
+            ))}
+            <div className="linkrow">
+              <a href={`mailto:${EMAIL}`}>
+                <b>Email</b>
+                <small>{EMAIL}</small>
+              </a>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(EMAIL, "Email address copied")}>
+                <Icon name="copy" size={14} />
+                Copy
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -91,16 +91,15 @@ export default function AboutPage() {
       <section className="section about-more">
         <div>
           <div className="section-head">
-            <h2 className="t-h2">Where to look in the code</h2>
+            <h2 className="t-h1">Where to look in the code</h2>
             <a className="btn btn-sm" href={REPO} target="_blank" rel="noopener noreferrer">
               The whole repository
               <Icon name="external" size={13} />
             </a>
           </div>
-          <div className="panel" style={{ overflow: "hidden" }}>
+          <div className="linkrows">
             {FILES.map((f) => (
               <a key={f.path} className="linkrow" href={`${REPO}/blob/main/${f.path}`} target="_blank" rel="noopener noreferrer">
-                <Icon name="file" />
                 <span>
                   <b className="mono">{f.path}</b>
                   <small>{f.what}</small>
@@ -113,22 +112,16 @@ export default function AboutPage() {
 
         <div>
           <div className="section-head">
-            <h2 className="t-h2">Built with</h2>
+            <h2 className="t-h1">Built with</h2>
           </div>
-          <div className="panel" style={{ overflow: "hidden" }}>
-            <table className="table">
-              <tbody>
-                {stack(model).map(([part, tools]) => (
-                  <tr key={part}>
-                    <td className="nowrap" style={{ fontWeight: 500 }}>
-                      {part}
-                    </td>
-                    <td className="dim">{tools}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <dl className="kv">
+            {stack(model).map(([part, tools]) => (
+              <div key={part}>
+                <dt>{part}</dt>
+                <dd>{tools}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
     </>

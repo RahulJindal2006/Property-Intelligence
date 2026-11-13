@@ -127,8 +127,9 @@ export default function Cleaning({ sample }: { sample: NonNullable<PipelineData[
   };
 
   return (
-    <div className="cleaning stack" style={{ gap: 12 }} data-show={show ?? undefined} ref={root}>
+    <div className="cleaning stack" style={{ gap: 14 }} data-show={show ?? undefined} ref={root}>
       <div className="row-between wrap">
+        <h3 className="t-h2">The report, as exported</h3>
         <div className="seg" role="group" aria-label="Part of the report">
           {sample.samples.map((s) => (
             <button key={s.key} type="button" aria-pressed={s.key === current.key} onClick={() => choose(s.key)}>
@@ -136,18 +137,9 @@ export default function Cleaning({ sample }: { sample: NonNullable<PipelineData[
             </button>
           ))}
         </div>
-        <span className="t-meta">
-          {plural(lines.length, "sheet row")} in, {plural(current.clean.length, "table row")} out
-        </span>
       </div>
 
       <div className="panel" style={{ overflow: "hidden" }}>
-        <div className="panel-head">
-          <h3>The report, as exported</h3>
-          <p>
-            <span className="mono">{sample.report}</span>, rows {int(first)} to {int(last)} of {int(sample.sheet_rows)}
-          </p>
-        </div>
         <div className="table-wrap" onPointerLeave={() => setAt(null)}>
           <table className="sheet">
             <tbody>
@@ -177,7 +169,10 @@ export default function Cleaning({ sample }: { sample: NonNullable<PipelineData[
           </table>
         </div>
         <div className="panel-foot" aria-live="polite">
-          <span>{pointed ? `Row ${pointed.raw.row}. ${why}${pointed.kept ? ` It becomes row ${(pointed.raw.becomes as number) + 1} below.` : ""}` : "Point at a row to see what happens to it."}</span>
+          <span>{pointed ? `Row ${pointed.raw.row}. ${why}${pointed.kept ? ` It becomes row ${(pointed.raw.becomes as number) + 1} below.` : ""}` : "Select a row to see what happens to it."}</span>
+          <span className="hide-phone">
+            Rows {int(first)} to {int(last)} of {int(sample.sheet_rows)} in <span className="mono">{sample.report}</span>
+          </span>
         </div>
       </div>
 
@@ -192,15 +187,10 @@ export default function Cleaning({ sample }: { sample: NonNullable<PipelineData[
         ))}
       </div>
 
+      <h3 className="t-h2" style={{ marginTop: 20 }}>
+        The {plural(current.clean.length, "row")} it becomes in <span className="mono">{current.table}</span>
+      </h3>
       <div className="panel" style={{ overflow: "hidden" }}>
-        <div className="panel-head">
-          <h3>
-            The rows in <span className="mono">{current.table}</span>
-          </h3>
-          <p>
-            {columns.length} columns, {plural(current.clean.length, "row")}
-          </p>
-        </div>
         <div className="table-wrap" onPointerLeave={() => setAt(null)}>
           <table className="rows">
             <thead>

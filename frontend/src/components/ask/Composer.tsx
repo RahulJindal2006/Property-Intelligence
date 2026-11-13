@@ -86,13 +86,13 @@ export default function Composer() {
                 SQL
               </button>
             </div>
-            <span className="only-narrow">
+            <span>
               <Popover
                 width={340}
                 trigger={(props) => (
-                  <button type="button" className="btn btn-ghost btn-sm" {...props}>
+                  <button type="button" className="btn btn-ghost btn-sm" aria-label="Questions to try" {...props}>
                     <Icon name="book" size={14} />
-                    Questions
+                    <span className="composer-more">Questions to try</span>
                   </button>
                 )}
               >
@@ -110,13 +110,7 @@ export default function Composer() {
           </button>
         </div>
       </form>
-      <div className="composer-hint">
-        {current === "ask" ? (
-          <span>A language model writes the answer from the query result. The SQL is always shown so you can check it.</span>
-        ) : (
-          <span>Read-only. One SELECT at a time{limits ? `, stopped after ${limits.seconds} seconds, cut at ${int(limits.rows)} rows` : ""}.</span>
-        )}
-      </div>
+      <div className="composer-hint">{current === "sql" ? <span>Read-only. One SELECT at a time{limits ? `, stopped after ${limits.seconds} seconds, cut at ${int(limits.rows)} rows` : ""}.</span> : null}</div>
     </div>
   );
 }

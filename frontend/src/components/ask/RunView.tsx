@@ -94,7 +94,7 @@ export default function RunView({ run }: { run: Run }) {
 
       {run.error ? <Problem run={run} /> : null}
       {!run.error && run.answer ? <p className="run-answer">{run.answer}</p> : null}
-      {run.rows && run.rows.length ? <ResultView rows={run.rows} sql={run.sql} truncated={run.truncated} name={`property-intelligence-${run.id}`} /> : null}
+      {run.rows && run.rows.length ? <ResultView rows={run.rows} truncated={run.truncated} name={`property-intelligence-${run.id}`} /> : null}
       {run.kind === "sql" && done && !run.error && run.rows && !run.rows.length ? <p className="mute">The query ran and returned no rows.</p> : null}
 
       {showSql ? (

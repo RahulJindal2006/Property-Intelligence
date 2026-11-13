@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { duration, plural } from "@/lib/format";
 import type { Run } from "@/lib/runs";
 import Icon from "@/components/ui/Icon";
@@ -53,9 +56,24 @@ function stepsOf(run: Run): Step[] {
   return steps;
 }
 
-/** Shows an answer being worked out, one step at a time, and how long each step took. */
+/**
+ * Shows an answer being worked out, one step at a time, and how long each step took.
+ * Once it has finished without trouble the steps fold into one line, which opens them again.
+ */
 export default function Trace({ run }: { run: Run }) {
+  const [open, setOpen] = useState(false);
   const steps = stepsOf(run);
+  const settled = run.status === "done" && !run.error;
+  if (settled && !open) {
+    return (
+      <button type="button" className="trace-fold" aria-expanded="false" onClick={() => setOpen(true)}>
+        <Icon name="check" size={13} />
+        {plural(steps.length, "step")}
+        {run.at.done !== undefined ? ` in ${duration(run.at.done)}` : ""}
+        <Icon name="chevron-down" size={12} />
+      </button>
+    );
+  }
   return (
     <ol className="trace" aria-label="Steps">
       {steps.map((step, i) => (
@@ -68,6 +86,13 @@ export default function Trace({ run }: { run: Run }) {
           </span>
         </li>
       ))}
+      {settled ? (
+        <li>
+          <button type="button" className="trace-fold" aria-label="Hide the steps" aria-expanded="true" onClick={() => setOpen(false)}>
+            <Icon name="chevron-up" size={12} />
+          </button>
+        </li>
+      ) : null}
     </ol>
   );
 }

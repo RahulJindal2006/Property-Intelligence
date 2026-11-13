@@ -18,13 +18,7 @@ export default function RentScatter({ properties, focus, onFocus }: { properties
 
   return (
     <div>
-      <div className="panel-head">
-        <div>
-          <h2>Rent and occupancy</h2>
-          <p>One circle per property, sized by units.</p>
-        </div>
-      </div>
-      <div style={{ padding: "12px 12px 8px 4px", height: 388 }}>
+      <div style={{ height: 380 }}>
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 16, right: 20, bottom: 18, left: 6 }}>
             <CartesianGrid />

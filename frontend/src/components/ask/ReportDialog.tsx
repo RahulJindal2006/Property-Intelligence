@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { submitIssue } from "@/lib/api";
 import { notify } from "@/lib/ui";
 
@@ -29,7 +30,9 @@ export default function ReportDialog({ question, onClose }: { question: string; 
     }
   };
 
-  return (
+  // Drawn at the top of the page, not inside the answer it was opened from: an answer that has animated in
+  // keeps its own layer, and a dialog left inside it is covered by the answers that follow.
+  return createPortal(
     <>
       <div className="veil" onClick={onClose} />
       <form
@@ -78,6 +81,7 @@ export default function ReportDialog({ question, onClose }: { question: string; 
           </div>
         </div>
       </form>
-    </>
+    </>,
+    document.body
   );
 }

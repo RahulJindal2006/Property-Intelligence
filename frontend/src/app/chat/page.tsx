@@ -2,17 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { download } from "@/lib/csv";
-import { plural } from "@/lib/format";
-import { LIBRARY, STARTERS } from "@/lib/questions";
+import { STARTERS } from "@/lib/questions";
 import { ask, clearRuns, mode, runs } from "@/lib/runs";
 import { useStore } from "@/lib/store";
 import Composer from "@/components/ask/Composer";
-import Library from "@/components/ask/Library";
 import RunView from "@/components/ask/RunView";
-import Mark from "@/components/shell/Mark";
 import Icon from "@/components/ui/Icon";
-
-const readsOf = (question: string) => LIBRARY.find((g) => g.questions.includes(question))?.reads ?? "property_summary";
 
 function transcript(): string {
   return runs
@@ -50,17 +45,8 @@ export default function AskPage() {
           <div className="ask-inner">
             {list.length === 0 ? (
               <div className="ask-empty">
-                <div className="stack" style={{ gap: 10 }}>
-                  <Mark size={28} />
-                  <h1 className="t-page">
-                    What do you want to know?
-                  </h1>
-                  <p className="dim" style={{ fontSize: 15, maxWidth: "52ch" }}>
-                    {current === "ask"
-                      ? "Ask in plain English. You will see each step: how the question was read, the SQL that was written, the rows it returned and the answer."
-                      : "Write a SELECT and run it against the same database the assistant uses. Anything that would change data is refused."}
-                  </p>
-                </div>
+                <h1 className="t-page">What do you want to know?</h1>
+                <p className="t-lede">{current === "ask" ? "Ask in plain English. You will see the SQL behind the answer." : "Write a SELECT. Anything that would change data is refused."}</p>
                 <div className="starters">
                   {STARTERS.map((q) => (
                     <button
@@ -73,26 +59,21 @@ export default function AskPage() {
                       }}
                     >
                       {q}
-                      <small>
-                        reads <span className="mono">{readsOf(q)}</span>
-                      </small>
+                      <Icon name="arrow-right" size={14} />
                     </button>
                   ))}
                 </div>
               </div>
             ) : (
               <>
-                <div className="row-between" style={{ padding: "14px 0 0" }}>
-                  <span className="t-meta">{plural(list.length, "run")} this visit</span>
-                  <span className="row" style={{ gap: 2 }}>
-                    <button type="button" className="btn btn-sm" onClick={() => download("property-intelligence-transcript.txt", transcript(), "text/plain")}>
-                      <Icon name="download" size={14} />
-                      Transcript
-                    </button>
-                    <button type="button" className="btn btn-sm" onClick={clearRuns}>
-                      Clear
-                    </button>
-                  </span>
+                <div className="row" style={{ padding: "14px 0 0", justifyContent: "flex-end", gap: 2 }}>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => download("property-intelligence-transcript.txt", transcript(), "text/plain")}>
+                    <Icon name="download" size={14} />
+                    Transcript
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={clearRuns}>
+                    Clear
+                  </button>
                 </div>
                 {list.map((run) => (
                   <RunView key={run.id} run={run} />
@@ -105,9 +86,6 @@ export default function AskPage() {
           <Composer />
         </div>
       </div>
-      <aside className="ask-side" aria-label="Question library">
-        <Library />
-      </aside>
     </div>
   );
 }

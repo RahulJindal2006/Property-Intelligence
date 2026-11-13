@@ -7,9 +7,6 @@ import Icon from "@/components/ui/Icon";
 export default function PageError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <div className="gate">
-      <span className="step-icon">
-        <Icon name="alert" />
-      </span>
       <div>
         <h1 className="t-page">This page hit an error</h1>
         <p className="dim" style={{ marginTop: 6 }}>

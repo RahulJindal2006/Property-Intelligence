@@ -108,9 +108,6 @@ export default function IssuesPage() {
   if (!data) {
     return (
       <div className="gate">
-        <span className="step-icon">
-          <Icon name="lock" />
-        </span>
         <div>
           <h1 className="t-page">Issue reports</h1>
           <p className="dim" style={{ marginTop: 6 }}>
@@ -159,10 +156,10 @@ export default function IssuesPage() {
 
   return (
     <>
-      <div className="section-head" style={{ alignItems: "center" }}>
+      <div className="page-head">
         <div>
           <h1 className="t-page">Issue reports</h1>
-          <p>Answers people flagged as wrong. Ask one again to see whether it is fixed, then mark it resolved.</p>
+          <p>Answers people flagged as wrong. Ask one again, then mark it resolved.</p>
         </div>
         <button
           type="button"
@@ -177,11 +174,11 @@ export default function IssuesPage() {
         </button>
       </div>
 
-      <div className="cells cells-4">
-        <Stat label="Open" value={int(data.open_count)} note={`${int(data.total)} reported in all`} />
-        <Stat label="High severity" value={int(data.high_count)} tone={data.high_count ? "red" : undefined} note="Open" />
-        <Stat label="Medium severity" value={int(data.medium_count)} note="Open" />
-        <Stat label="Low severity" value={int(data.low_count)} note="Open" />
+      <div className="figures">
+        <Stat label="Open" value={int(data.open_count)} />
+        <Stat label="High severity" value={int(data.high_count)} tone={data.high_count ? "red" : undefined} />
+        <Stat label="Medium" value={int(data.medium_count)} />
+        <Stat label="Low" value={int(data.low_count)} />
       </div>
 
       {problem === "resolve" ? (
@@ -193,8 +190,8 @@ export default function IssuesPage() {
         </div>
       ) : null}
 
-      <div className="panel" style={{ marginTop: 20, overflow: "hidden" }}>
-        <div className="tabs" role="tablist" aria-label="Reports" style={{ padding: "0 4px" }}>
+      <div style={{ marginTop: 44 }}>
+        <div className="tabs" role="tablist" aria-label="Reports">
           <button type="button" role="tab" aria-selected={tab === "open"} onClick={() => setTab("open")}>
             Open <span className="mute num">{data.open_issues.length}</span>
           </button>

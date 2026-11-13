@@ -44,7 +44,7 @@ export function Source({ sql, what }: { sql: string; what: string }) {
   );
 }
 
-/** One headline figure. `sql` adds a button that shows where the number comes from. */
+/** One headline figure: the number, then what it is. `sql` adds a button that shows where the number comes from. */
 export default function Stat({
   label,
   value,
@@ -62,13 +62,11 @@ export default function Stat({
 }) {
   return (
     <div className="stat">
-      <div className="stat-label">{label}</div>
-      {sql ? (
-        <span className="stat-src">
-          <Source sql={sql} what={label.toLowerCase()} />
-        </span>
-      ) : null}
       <div className={`stat-value${tone === "red" ? " neg" : ""}`}>{value}</div>
+      <div className="stat-label">
+        {label}
+        {sql ? <Source sql={sql} what={label.toLowerCase()} /> : null}
+      </div>
       {note ? <div className="stat-note">{note}</div> : null}
       {children}
     </div>
