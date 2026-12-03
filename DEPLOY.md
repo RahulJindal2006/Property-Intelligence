@@ -23,7 +23,7 @@ The API key is typed into Render's settings once. It is never in this repository
    - `ANTHROPIC_API_KEY`: paste the key.
    - `ADMIN_PASSWORD`: make one up. It unlocks the Issue reports page.
 4. Start the deploy. The first build takes a few minutes: it installs Python packages and builds the database from the Excel reports.
-5. Copy the service's address. It looks like `https://property-intelligence-api.onrender.com`. Add `/api/health` to it in a browser and you should see `{"status":"ok"}`.
+5. Copy the service's address. It looks like `https://property-intelligence-api.onrender.com`. Add `/api/health` to it in a browser and you should see `{"status":"ok","up_for":12}`. The number is how many seconds the API has been running.
 
 ## 2. The site, on Vercel
 
@@ -41,12 +41,26 @@ If something is off:
 
 | What you see | What to do |
 |---|---|
-| "Waking the server" for up to a minute | Nothing. Render's free service sleeps after 15 minutes without visitors and takes about a minute to start. A paid instance on Render removes the wait. |
+| "Waking the server" for up to a minute | It should be rare: see **Staying awake** below. It still happens for about a minute after Render restarts the service, which it may do at any time. If you see it often, work through the checks in that section. |
 | "The API key set on the server was not accepted" | The key was pasted wrongly, has expired or was deleted. In Render, open the service, then **Environment**, and paste a working key. |
 | "The API key set on the server is not tied to a workspace" | Create a key for one workspace (step 3 above). Or keep the key and add `ANTHROPIC_WORKSPACE_ID` in Render's Environment, with the ID shown on the Console's Workspaces page. |
 | "Out of credit or has reached its spending limit" | Buy credits in the Claude Console, or raise the limit you set there. |
 | "The assistant is switched off here" | `ANTHROPIC_API_KEY` is not set on Render. |
 | Pages say they could not load | `BACKEND_URL` on Vercel is missing or wrong. Fix it, then redeploy the site. |
+
+## Staying awake
+
+Render puts a free web service to sleep after 15 minutes without a request, and takes about a minute to start it again. A visitor who arrives then is kept waiting, so the API is kept awake in two ways:
+
+1. **It asks for its own health page every 10 minutes**, at the public address Render gives it (`backend/app/services/keep_awake.py`). Nothing to set up: it starts with the service. `KEEP_AWAKE=0` in Render's Environment settings switches it off, and `KEEP_AWAKE_MINUTES` changes how often.
+2. **GitHub asks from outside every 10 minutes** (`.github/workflows/keep-awake.yml`), through the public site. That also starts the API again if it ever did stop. If the site's address changes, change `SITE` in that file.
+
+To check that it is working, open `/api/health` on the site and look at `up_for`, the seconds since the API started. Come back an hour later with no visits in between: the number should be about 3,600 larger. A small number means the API went to sleep and has just been woken.
+
+Two things to know:
+
+- **Hours.** Render gives a workspace 750 free hours a month, and a service that never sleeps uses up to 744 of them. So this should be the only free web service in its workspace. If the hours run out, Render suspends every free service in the workspace until the next month.
+- **The only way to be certain** is a paid instance on Render, which never sleeps. Everything here is free and works within Render's published limits, but Render can change those.
 
 ## What it costs, and what stops it
 

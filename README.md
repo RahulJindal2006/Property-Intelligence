@@ -60,7 +60,7 @@ Property Intelligence
 ├── backend/               # FastAPI REST API
 │   ├── app/
 │   │   ├── routers/       # chat, dashboard, properties, schema, pipeline, examples, issues
-│   │   ├── services/      # LLM processing, SQL execution, portfolio figures, usage limits
+│   │   ├── services/      # LLM processing, SQL execution, portfolio figures, usage limits, staying awake on a free host
 │   │   ├── models/        # Pydantic request/response models
 │   │   ├── prompts/       # YAML prompt templates
 │   │   └── data/          # A saved slice of one report, for the "How it works" page
@@ -68,6 +68,7 @@ Property Intelligence
 │   └── tests/             # Checks that run without an API key
 ├── script.py              # ETL pipeline (Excel → CSV → SQLite)
 ├── render.yaml            # Sets up the API on Render
+├── .github/workflows/     # A request every ten minutes that keeps the hosted API awake
 ├── DEPLOY.md              # How to put it online
 ├── 1_home.py              # Streamlit app (legacy prototype)
 └── pages/                 # Streamlit multi-page app (legacy)
@@ -101,7 +102,7 @@ The ETL pipeline (`script.py`) processes raw Excel files through four stages:
 | `GET` | `/api/examples` | Three worked questions with their SQL and live results |
 | `POST` | `/api/issues` | Report a wrong answer |
 | `GET` | `/api/issues` | Reported issues (needs the admin password) |
-| `GET` | `/api/health` | Health check |
+| `GET` | `/api/health` | Health check, with how long the API has been running |
 
 ## Getting Started
 
@@ -184,12 +185,15 @@ cd frontend && npm run lint && npm run build
 | `CHAT_LIMIT_PER_DAY` | backend | Questions from everybody in a day. Default 300, `0` for no limit |
 | `ADMIN_PASSWORD` | backend | Unlocks the issue reports |
 | `DB_PATH` | backend | Where the database file is, if not in `backend/` or the project root |
+| `KEEP_AWAKE` | backend | `0` stops the API asking for its own health page, which is how it stays awake on a free host |
+| `KEEP_AWAKE_URL` | backend | The API's public address, on a host other than Render (which supplies it) |
+| `KEEP_AWAKE_MINUTES` | backend | How often it asks. Default 10, at most 14 |
 | `BACKEND_URL` | frontend, at build time | Where the API is. Defaults to `http://localhost:8000` |
 | `NEXT_PUBLIC_SITE_URL` | frontend, at build time | The site's public address, used for link previews |
 
 ## Putting it online
 
-[DEPLOY.md](DEPLOY.md) walks through it: the API on Render (set up by `render.yaml`), the site on Vercel, and the API key kept in the host's settings, never in this repository.
+[DEPLOY.md](DEPLOY.md) walks through it: the API on Render (set up by `render.yaml`), the site on Vercel, and the API key kept in the host's settings, never in this repository. It also explains how the API is kept awake on Render's free plan, so that visitors are not kept waiting while it starts.
 
 ## Example Questions
 
