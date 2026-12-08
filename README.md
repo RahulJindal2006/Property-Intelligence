@@ -1,42 +1,69 @@
 # Property Intelligence
 
-A full-stack AI platform that transforms raw Excel rent roll files into a structured database and lets you query property management data using plain English. Built as a replica of a real-world software engineering workflow.
+Fifty Excel rent roll reports in one database. Ask it a question in plain English and see the SQL behind the answer.
 
-![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?logo=fastapi)
-![Claude](https://img.shields.io/badge/Claude-Haiku_5.5-D97757?logo=claude&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite)
-![LangChain](https://img.shields.io/badge/LangChain-Enabled-1C3C3C)
+**Live site:** https://intelligentproperty.vercel.app
 
-![The overview: a question box, four figures, and every unit drawn as a square](docs/overview.png)
+![The overview page: a box to ask a question, four portfolio figures, and every unit of the 14 properties drawn as a square](docs/overview.png)
 
-| The dashboard | One report, before and after cleaning |
+In a previous software engineering role, I was regularly handed raw Excel rent roll files and asked to extract the data, build structured databases, generate reports, and create AI-powered SQL chatbots. This project recreates that whole workflow from scratch.
+
+- It cleans 50 Excel reports into 4 SQLite tables: 14 properties across 25 ledgers, 4,006 units, and 9,177 charge lines for 2,814 residents.
+- It turns a question into one SQL query with Claude Haiku 5.5, checks the query in code, runs it read-only, and shows it with the rows it returned.
+- Its dashboards, schema explorer and SQL console read the same database, and each headline figure shows the query behind it.
+
+The reports are sample data. Residents appear as numbers (Resident 1, Resident 2), never as names.
+
+Built with Next.js and TypeScript, FastAPI, SQLite and LangChain.
+
+## A look at it
+
+Every figure in these pictures comes from the sample data.
+
+**The query is always shown.** The overview runs three worked questions against the database, live. An answer in the chat has the same parts: the rows, and the query that produced them.
+
+![One worked question, "Which properties have the lowest occupancy?", with its SQL and the five rows it returns](docs/answer.png)
+
+**One report, before and after cleaning.** The top of one export and the rows it becomes. Title, total and blank lines are dropped, two header rows become the column names, and each resident's details are filled down to every one of their charge lines. The filled cells are the ones lit here.
+
+![The first 23 rows of an exported rent roll, each marked as dropped, column names or a kept row, above the 11 rows they become in the lease_charges table](docs/how-it-works.png)
+
+**The guards can be run.** Seven statements are sent to the running service. Reads go through. A write is refused before it reaches the database, a runaway query is stopped after 3 seconds, and a huge result is cut at 5,000 rows.
+
+![Seven statements and what happened to each: two reads ran, two writes were refused, a second statement was rejected, a runaway query was stopped and a huge result was cut](docs/guards.png)
+
+**Dashboards that agree with the chat.** Occupancy, charges, lease expirations and balances are counted the same way everywhere, and each headline figure has a button that shows its query. This is the charges view in the dark theme.
+
+![The dashboard in the dark theme: four headline figures, and the month's charges broken down by charge code](docs/dashboard.png)
+
+| The schema explorer | A property, opened |
 |---|---|
-| ![The dashboard in the dark theme](docs/dashboard.png) | ![A slice of a real report, with what happens to each of its rows](docs/how-it-works.png) |
+| ![The four tables and how they join, above the columns of lease_charges](docs/schema.png) | ![The Ellsworth: 341 units drawn as squares, coloured by whether each is occupied, on notice or vacant, above its two ledgers](docs/property.png) |
 
-## Overview
+## How a question is answered
 
-In a previous software engineering role, I was regularly handed raw Excel rent roll files and tasked with extracting data, building structured databases, generating reports, and creating AI-powered SQL chatbots. This project recreates that entire end-to-end workflow from scratch.
+Three model calls and one query. The model writes the SQL and the summary. Code decides what may run.
 
-**Key stats:** 14 properties across 25 ledgers | 4,006 units | 9,177 charge lines for 2,814 residents | 4 database tables | 50 source Excel files
+1. **Sort the message** (model). Is it a question about the data, or conversation? Conversation gets a short reply and stops here.
+2. **Write the query** (model). One `SELECT`, written from the table definitions, a set of rules and 65 worked examples.
+3. **Check the query** (code). A single `SELECT` or nothing. Anything that could write is refused before it reaches the database.
+4. **Run it** (SQLite). On a read-only connection, stopped after 3 seconds, cut at 5,000 rows.
+5. **Summarise** (model). A sentence or two, written from the first 50 rows. The table on screen is the full result.
 
-## Features
+## Also in it
 
-- **Natural Language SQL** - Ask questions in plain English. The AI translates your words into SQL queries and returns human-readable answers.
-- **Every step shown** - An answer arrives one step at a time: how the question was read, the SQL that was written, the rows it returned, then the summary. The result can be viewed as a chart or a table and saved as CSV.
-- **SQL console** - Write a `SELECT` yourself and run it against the same database, through the same guards.
-- **Dashboards that reconcile** - Occupancy, scheduled charges, lease expirations and balances, one view at a time, all counted from unit totals and measured from the report date, so the dashboard and the chat give the same numbers. Every headline figure has a button that shows the query behind it and runs it.
-- **Property drill-down** - Select any property, anywhere, for its units, ledgers, charges, lease dates and balances. The dashboard can be focused on one property.
-- **SQL Safety Layer** - Generated queries run on a read-only database connection. Anything that is not a single `SELECT` is refused before it runs, a query is stopped after 3 seconds, and a result is cut at 5,000 rows.
-- **Schema explorer** - The four tables and how they join, with a live profile of any column: how full it is, how varied, its range and its most common values.
-- **How it works** - A real slice of one report and the rows it becomes, the steps behind an answer, and the guards run live against the service.
-- **Search from anywhere** - `Ctrl K` or `/` finds a page, a property, a question, a table or a column.
-- **Issue Reporting** - Built-in feedback system to report incorrect AI responses with severity levels.
-- **Conversation Context** - The chat maintains a rolling 3-message history for contextual follow-up questions.
-- **Light and dark** - Follows the system setting until you choose.
-- **Safe to put online** - The API key stays on the server and is never in the code. The assistant answers a set number of questions per visitor and per day, so a public link cannot run up a bill. [DEPLOY.md](DEPLOY.md) has the steps.
+- **SQL console.** Write a `SELECT` yourself and run it against the same database, through the same guards.
+- **Property drill-down.** Select any property, anywhere, for its units, ledgers, charges, lease dates and balances. The dashboard can be focused on one property.
+- **Column profiles.** The schema explorer profiles any column live: how full it is, how varied, its range and its most common values.
+- **Charts, tables and CSV.** A result can be viewed as a chart or a table and saved as CSV.
+- **Follow-up questions.** The chat passes the last three exchanges back as context.
+- **Search.** `Ctrl K` (`⌘K` on a Mac) or `/` finds a page, a property, a question, a table or a column.
+- **Issue reports.** A wrong answer can be reported from the chat, with a severity. The reports are read behind an admin password.
+- **Light and dark.** Follows the system setting until you choose.
+- **Checks.** 16 automated checks keep the chat, the dashboard and the guards in agreement. They run without an API key.
+- **Safe to put online.** The API key stays on the server and is never in the code. The assistant answers a set number of questions per visitor and per day, so a public link cannot run up a bill. [DEPLOY.md](DEPLOY.md) has the steps.
 
-## Tech Stack
+## Tech stack
 
 | Layer | Technology |
 |-------|-----------|
@@ -66,28 +93,33 @@ Property Intelligence
 │   │   └── data/          # A saved slice of one report, for the "How it works" page
 │   ├── scripts/           # Rebuilds that slice from the Excel file
 │   └── tests/             # Checks that run without an API key
-├── script.py              # ETL pipeline (Excel → CSV → SQLite)
+├── Rent_Roll_with_Lease_Charges/   # 25 rent roll reports, as exported
+├── Unit_Availability/              # 25 unit availability reports, as exported
+├── script.py              # ETL pipeline: Excel to CSV to SQLite
+├── master_*.csv           # The cleaned data, written by script.py
 ├── render.yaml            # Sets up the API on Render
 ├── .github/workflows/     # A request every ten minutes that keeps the hosted API awake
 ├── DEPLOY.md              # How to put it online
+├── docs/                  # The pictures in this README
 ├── 1_home.py              # Streamlit app (legacy prototype)
 └── pages/                 # Streamlit multi-page app (legacy)
 ```
 
-## Data Pipeline
+Other files at the top level, such as `sidebar.py`, `sql_execution.py`, `prompts/` and `photos/`, belong to the Streamlit prototype, the first version of this project.
 
-The ETL pipeline (`script.py`) processes raw Excel files through four stages:
+## Data pipeline
 
-1. **Extract** - Reads 50 raw Excel rent roll files from `Rent_Roll_with_Lease_Charges/` and `Unit_Availability/` directories.
+The ETL pipeline (`script.py`) takes the raw Excel files through three stages:
+
+1. **Extract** - Reads 50 raw Excel files from the `Rent_Roll_with_Lease_Charges/` and `Unit_Availability/` directories.
 2. **Transform** - Cleans, normalizes, and structures the data. Extracts property metadata, forward-fills identity columns, removes junk rows, and standardizes property names.
 3. **Load** - Writes cleaned data to intermediate CSVs, then loads into 4 SQLite tables:
    - `lease_charges` - Resident, unit, rent, and lease information
    - `property_summary` - Occupancy, vacancy, and leasing statistics per property
    - `summary_groups` - Aggregated resident type breakdowns per property
    - `charge_code_summary` - Revenue breakdown by charge code
-4. **Query** - The AI chat converts plain English into SQL and returns insights.
 
-## API Endpoints
+## API endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -102,9 +134,10 @@ The ETL pipeline (`script.py`) processes raw Excel files through four stages:
 | `GET` | `/api/examples` | Three worked questions with their SQL and live results |
 | `POST` | `/api/issues` | Report a wrong answer |
 | `GET` | `/api/issues` | Reported issues (needs the admin password) |
+| `POST` | `/api/issues/{issue_id}/resolve` | Mark a report as resolved (needs the admin password) |
 | `GET` | `/api/health` | Health check, with how long the API has been running |
 
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
@@ -195,7 +228,7 @@ cd frontend && npm run lint && npm run build
 
 [DEPLOY.md](DEPLOY.md) walks through it: the API on Render (set up by `render.yaml`), the site on Vercel, and the API key kept in the host's settings, never in this repository. It also explains how the API is kept awake on Render's free plan, so that visitors are not kept waiting while it starts.
 
-## Example Questions
+## Example questions
 
 - "How many vacant units do we have?"
 - "Which properties have the lowest occupancy?"
@@ -210,4 +243,4 @@ This project is for demonstration and portfolio purposes.
 
 ## Author
 
-**Rahul Jindal** - CS/BBA @ Wilfrid Laurier University
+**Rahul Jindal**, Computer Science and Business Administration at Wilfrid Laurier University. More of my work is at [rahul-jindal.vercel.app](https://rahul-jindal.vercel.app).
