@@ -1,0 +1,60 @@
+# Keeps the hosted API awake.
+#
+# The API runs on Render's free plan, which puts a service to sleep after 15 minutes without a request and takes about
+# a minute to start it again. The API already asks for its own health page every 10 minutes
+# (backend/app/services/keep_awake.py). This is the second line: a request from outside, through the public site,
+# which also starts the API again if it ever did stop.
+#
+# GitHub runs schedules late when it is busy, so this alone would leave gaps. The two together should not.
+name: Keep the API awake
+
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *" # every ten minutes, away from the top of the hour, when schedules run latest
+    - cron: "41 5 * * 1" # once a week: see the second job
+  workflow_dispatch: # and by hand, from the Actions tab
+
+permissions: {}
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: true
+
+env:
+  SITE: https://intelligentproperty.vercel.app # the public site. Change it here if the site's address changes.
+
+jobs:
+  ask:
+    name: Ask for the health page
+    if: github.event.schedule != '41 5 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask, and wait if the API has to start
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if reply=$(curl --silent --show-error --fail --max-time 40 "$SITE/api/health"); then
+              echo "$reply"
+              exit 0
+            fi
+            echo "No answer yet (try $attempt of 6). Waiting 20 seconds."
+            sleep 20
+          done
+          # Not a failure: a run that failed every ten minutes would send an email every ten minutes.
+          echo "::warning::The API did not answer within about four minutes."
+
+  stay-scheduled:
+    # GitHub switches a schedule off in a repository that has had no commits for 60 days. Enabling the workflow
+    # again starts that count afresh, so the schedule keeps running however quiet the repository is.
+    name: Keep this schedule switched on
+    if: github.event.schedule == '41 5 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Enable this workflow again
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keep-awake.yml/enable"
